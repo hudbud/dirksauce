@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dirks-hotsauce",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  // The site in public/ is bundled into the Worker by `npm run build` (scripts/build.mjs).
+  "rules": [{ "type": "Data", "globs": ["**/*.webp", "**/*.jpg", "**/*.png", "**/*.woff2"], "fallthrough": true }],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true }
+}

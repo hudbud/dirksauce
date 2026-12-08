@@ -1,37 +1,6 @@
 import { drawSticker } from './sticker.js';
 
-// ============================================================================
-// STORE CONFIG — edit prices here. To take real payments, create a Stripe
-// Payment Link (or Shopify/Square checkout link) for each variant + pack and
-// paste it into `checkoutUrl`. With a single item in the bag, Checkout sends
-// the customer straight to that link.
-// ============================================================================
-const STORE = {
-  currency: 'USD',
-  freeShippingAt: 36,
-  variants: {
-    original: {
-      name: 'Original',
-      blurb: 'The yellow label. All purpose.',
-      packs: {
-        1: { price: 12, checkoutUrl: '' },
-        3: { price: 33, checkoutUrl: '' },
-        6: { price: 60, checkoutUrl: '' },
-      },
-    },
-    holiday: {
-      name: 'Holiday Run',
-      blurb: 'Limited batch. Hat season.',
-      badge: 'Limited',
-      packs: {
-        1: { price: 14, checkoutUrl: '' },
-        3: { price: 39, checkoutUrl: '' },
-        6: { price: 72, checkoutUrl: '' },
-      },
-    },
-  },
-  packLabels: { 1: 'Single', 3: '3-pack', 6: '6-pack' },
-};
+import { STORE } from './catalog.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -165,18 +134,50 @@ function renderBag(bump = false) {
   }
 }
 
-function checkout() {
-  if (state.bag.length === 1 && state.bag[0].qty === 1) {
-    const url = STORE.variants[state.bag[0].variant].packs[state.bag[0].pack].checkoutUrl;
-    if (url) { window.location.href = url; return; }
+async function checkout() {
+  const btn = $('[data-checkout]');
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.textContent = 'Heating up…';
+  try {
+    const res = await fetch('/api/checkout', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ items: state.bag.map(({ variant, pack, qty }) => ({ variant, pack, qty })) }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.url) { window.location.href = data.url; return; }
+    showModal('Almost there', orderSummary() + `<p class="modal__note">${data.error || 'Online checkout is warming up.'} Nothing has been charged.</p>`);
+  } catch {
+    showModal('Almost there', orderSummary() + '<p class="modal__note">Couldn’t reach checkout. Check your connection and try again. Nothing has been charged.</p>');
+  } finally {
+    btn.textContent = label;
+    btn.disabled = state.bag.length === 0;
   }
-  // No payment provider hooked up yet: show the order summary.
+}
+
+function orderSummary() {
   const rows = state.bag.map((l) => `<li>${l.qty} × ${STORE.variants[l.variant].name} (${STORE.packLabels[l.pack]}) <b>${money(lineTotal(l))}</b></li>`).join('');
-  $('[data-modal-body]').innerHTML = `
-    <ul class="modal__list">${rows}</ul>
-    <p class="modal__total">Subtotal <b>${money(state.bag.reduce((s, l) => s + lineTotal(l), 0))}</b></p>
-    <p class="modal__note">Online checkout is warming up. Payments aren’t connected yet, so nothing has been charged.</p>`;
+  return `<ul class="modal__list">${rows}</ul>
+    <p class="modal__total">Subtotal <b>${money(state.bag.reduce((s, l) => s + lineTotal(l), 0))}</b></p>`;
+}
+
+function showModal(title, html) {
+  $('.modal__title').textContent = title;
+  $('[data-modal-body]').innerHTML = html;
   $('[data-modal]').showModal();
+}
+
+// Back from Stripe: ?order=success clears the bag, ?order=cancelled keeps it.
+function handleReturn() {
+  const params = new URLSearchParams(location.search);
+  const order = params.get('order');
+  if (!order) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  if (order === 'success') {
+    state.bag = []; saveBag(); renderBag();
+    showModal('Order in!', '<p>Thanks! Your sauce is on its way. A receipt is headed to your inbox.</p><p class="modal__note">Baby, you like it HOT.</p>');
+  }
 }
 
 // ---------- holiday theme ----------
@@ -299,6 +300,7 @@ function init() {
     if (!state.holiday) setHoliday(true); else selectVariant('holiday');
   }));
   $('[data-year]').textContent = new Date().getFullYear();
+  handleReturn();
 
   reveals();
   paintDomStickers();
