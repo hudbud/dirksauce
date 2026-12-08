@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dirk's Hotsauce — Small batch. All purpose. Handmade in Portland, Oregon.</title>
+  <meta name="description" content="Dirk's small batch, all purpose hotsauce. Handmade in Portland, Oregon. Baby, I like it HOT!">
+  <meta name="theme-color" content="#fff200">
+  <meta property="og:title" content="Dirk's Hotsauce">
+  <meta property="og:description" content="Small batch. All purpose. Handmade in Portland, Oregon.">
+  <meta property="og:image" content="assets/img/label.webp">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/archivo-black-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/img/label.webp" as="image">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // Theme before paint: holiday run is on through Dec 31 unless someone turned it off.
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('dirks-theme'); } catch (e) {}
+      var d = new Date();
+      var inSeason = d.getMonth() === 11 || (d.getMonth() === 10 && d.getDate() >= 20);
+      if (saved === 'holiday' || (saved === null && inSeason)) document.documentElement.classList.add('holiday');
+    })();
+  </script>
+  <script type="importmap">
+    { "imports": { "three": "./assets/vendor/three/three.module.js", "three/addons/": "./assets/vendor/three/addons/" } }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#shop">Skip to shop</a>
+
+  <div class="holiday-band" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="top__mark" href="#" aria-label="Dirk's home">DiRK’S</a>
+    <nav class="top__nav" aria-label="Sections">
+      <a href="#shop">Shop</a>
+      <a href="#story">Story</a>
+      <a href="#photos">Photos</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-pressed="false" data-theme-toggle>
+      <span class="theme-toggle__knob" aria-hidden="true"></span>
+      <span class="theme-toggle__label">Holiday run</span>
+    </button>
+    <button class="bag-pill" type="button" data-scroll-bag aria-label="View bag">
+      Bag <span class="bag-pill__count" data-bag-count>0</span>
+    </button>
+  </header>
+
+  <main>
+    <!-- ================= ABOVE THE FOLD ================= -->
+    <section class="hero" id="shop">
+      <div class="stage" data-stage>
+        <div class="stage__type" aria-hidden="true">
+          <span>Di</span><span>RK</span><span>’S</span>
+        </div>
+        <div class="stage__burst" aria-hidden="true"></div>
+        <div class="stage__canvas" data-bottle>
+          <img class="stage__fallback" src="assets/img/label.webp" alt="Dirk's Hotsauce label: a dog with steam blasting out of its ears, tongue out.">
+        </div>
+        <p class="stage__hint" aria-hidden="true"><span>⟲</span> drag to spin</p>
+        <div class="stage__sticker" aria-hidden="true" data-hero-sticker></div>
+      </div>
+
+      <div class="buy">
+        <div class="buy__card">
+          <div class="buy__eyebrow"><span>Small batch</span><span>All purpose</span></div>
+          <h1 class="buy__title">Hotsauce</h1>
+          <p class="buy__quote">
+            <span class="only-default">“baby, I like it <b>HOT!</b>”</span>
+            <span class="only-holiday">“baby, it’s cold outside. I like it <b>HOT!</b>”</span>
+          </p>
+
+          <fieldset class="opt">
+            <legend>Bottle</legend>
+            <div class="variants" data-variants></div>
+          </fieldset>
+
+          <fieldset class="opt">
+            <legend>How many</legend>
+            <div class="packs" data-packs></div>
+          </fieldset>
+
+          <div class="buy__row">
+            <div class="qty" aria-label="Quantity">
+              <button type="button" data-qty="-1" aria-label="Fewer">−</button>
+              <output data-qty-out>1</output>
+              <button type="button" data-qty="1" aria-label="More">+</button>
+            </div>
+            <button class="btn btn--add" type="button" data-add>
+              Add to bag <span data-add-price>$12</span>
+            </button>
+          </div>
+
+          <div class="bag" id="bag" data-bag aria-live="polite">
+            <div class="bag__head">
+              <h2>Your bag</h2>
+              <span class="bag__ship" data-ship-note></span>
+            </div>
+            <ul class="bag__items" data-bag-items></ul>
+            <p class="bag__empty" data-bag-empty>Nothing in here yet. Dirk is disappointed.</p>
+            <div class="bag__total">
+              <span>Subtotal</span><strong data-subtotal>$0</strong>
+            </div>
+            <button class="btn btn--checkout" type="button" data-checkout disabled>Checkout →</button>
+          </div>
+
+          <ul class="buy__facts">
+            <li>5 fl oz (148 mL)</li>
+            <li>Vinegar · red pepper · spices · attitude</li>
+            <li>Handmade in Portland, OR</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TICKER ================= -->
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker__track" data-ticker></div>
+    </div>
+
+    <!-- ================= STORY ================= -->
+    <section class="story" id="story">
+      <div class="story__intro reveal">
+        <p class="kicker">The story</p>
+        <h2 class="mega">Steam out<br>the ears.</h2>
+        <p class="lede">
+          Dirk’s is hotsauce the way it ought to be: made in a Portland kitchen, a few bottles at a time,
+          by people who put it on everything. Vinegar, red pepper, spices, and a frankly unreasonable amount of attitude.
+        </p>
+      </div>
+
+      <ol class="timeline">
+        <li class="tl reveal">
+          <span class="tl__num">01</span>
+          <div>
+            <h3>The kitchen</h3>
+            <p>It started the way all good sauce does: a pot, a pile of red peppers, and friends who kept asking for “more of that stuff.” Every batch still gets cooked, bottled and dated by hand.</p>
+          </div>
+        </li>
+        <li class="tl tl--photo reveal">
+          <span class="tl__num">02</span>
+          <figure class="polaroid polaroid--tilt-l">
+            <img src="assets/photos/og-black-label-hats.jpg" alt="Two bottles with the original black Dirk's label, wearing a tiny Santa hat and a tiny knit beanie on a windowsill." loading="lazy">
+            <figcaption>The OG black label. First winter, first hats.</figcaption>
+          </figure>
+          <div>
+            <h3>The black label</h3>
+            <p>The first bottles wore black. Same dog, same steam, same sauce, and the first time Dirk’s ever got dressed up for the holidays.</p>
+          </div>
+        </li>
+        <li class="tl tl--photo reveal">
+          <span class="tl__num">03</span>
+          <figure class="polaroid polaroid--tilt-r">
+            <img src="assets/photos/studio-2.jpg" alt="A bottle of Dirk's Hotsauce with the yellow and red label." loading="lazy">
+            <figcaption>Yellow. Red. Loud.</figcaption>
+          </figure>
+          <div>
+            <h3>Going yellow</h3>
+            <p>Then the label got loud: highlighter yellow, fire-truck red, and the dog front and center, tongue out, steam blasting out of both ears. You’ll know the face. You’ll make it.</p>
+          </div>
+        </li>
+        <li class="tl tl--holiday reveal">
+          <span class="tl__num">04</span>
+          <div class="tl__sticker" data-story-sticker aria-hidden="true"></div>
+          <div>
+            <h3>The Holiday Run</h3>
+            <p>A special limited batch for the season. The hats are back. When this run is gone it’s gone, so get one for the table and three for the people who say they “don’t really like spicy.”</p>
+            <a class="btn btn--small" href="#shop" data-pick-holiday>Shop the holiday run</a>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ================= INGREDIENTS ================= -->
+    <section class="contents" aria-labelledby="contents-title">
+      <h2 class="mega mega--center reveal" id="contents-title">What’s in it</h2>
+      <ul class="contents__grid">
+        <li class="reveal"><span class="contents__n">1</span><strong>Distilled vinegar</strong><em>the bite</em></li>
+        <li class="reveal"><span class="contents__n">2</span><strong>Red pepper</strong><em>the heat</em></li>
+        <li class="reveal"><span class="contents__n">3</span><strong>Spices</strong><em>the secret</em></li>
+        <li class="reveal contents__attitude"><span class="contents__n">4</span><strong>Attitude</strong><em>the dog</em></li>
+      </ul>
+      <p class="contents__use reveal">Put it on eggs. Tacos. Pizza. Noodles. Popcorn. Your enemies’ ambitions. <b>All purpose</b> means all purpose.</p>
+    </section>
+
+    <!-- ================= PHOTOS ================= -->
+    <section class="photos" id="photos" aria-labelledby="photos-title">
+      <h2 class="mega reveal" id="photos-title">In the wild</h2>
+      <div class="photos__grid">
+        <figure class="polaroid polaroid--tilt-l reveal"><img src="assets/photos/in-hand.jpg" alt="A hand holding a bottle of Dirk's in a kitchen, a black lab in the background." loading="lazy"><figcaption>Quality control. Supervised.</figcaption></figure>
+        <figure class="polaroid polaroid--tilt-r reveal"><img src="assets/photos/kitchen-counter.jpg" alt="A bottle of Dirk's on a white counter next to a big mixing bowl." loading="lazy"><figcaption>Party fuel.</figcaption></figure>
+        <figure class="polaroid polaroid--tilt-l reveal"><img src="assets/photos/og-black-label-hats.jpg" alt="Original black-label bottles wearing tiny holiday hats." loading="lazy"><figcaption>Hats: a tradition.</figcaption></figure>
+        <figure class="polaroid polaroid--tilt-r reveal"><img src="assets/photos/studio-1.jpg" alt="A bottle of Dirk's Hotsauce on a white background." loading="lazy"><figcaption>Portrait mode.</figcaption></figure>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="foot__big" aria-hidden="true">DiRK’S</div>
+    <div class="foot__row">
+      <p class="foot__made">Handmade in Portland, Oregon</p>
+      <p class="foot__quote">“baby, I like it HOT!”</p>
+      <a class="foot__top" href="#shop">Back to the sauce ↑</a>
+    </div>
+    <p class="foot__fine">© <span data-year></span> Dirk’s Hotsauce. Net wt. 5 fl oz (148 mL).</p>
+  </footer>
+
+  <canvas class="snow" data-snow aria-hidden="true"></canvas>
+
+  <dialog class="modal" data-modal>
+    <form method="dialog">
+      <h2 class="modal__title">Almost there</h2>
+      <div data-modal-body></div>
+      <button class="btn" value="close">Got it</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
