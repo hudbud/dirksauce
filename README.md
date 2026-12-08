@@ -30,3 +30,8 @@ Until a `checkoutUrl` is set, **Checkout** shows an order summary and says payme
 
 ## Deploy
 It's a static folder: Cloudflare Pages, Netlify, Vercel or GitHub Pages all work as-is (no build command, output dir `/`).
+
+## Previews
+
+![Holiday run](docs/preview-holiday.png)
+![Everyday](docs/preview-default.png)
