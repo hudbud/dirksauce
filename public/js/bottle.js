@@ -1,5 +1,5 @@
-// Dirk's 3D bottle — a 5 fl oz woozy with the real label wrapped around it,
-// a red shrink-sealed cap, a batch sticker on the back and (holiday only) a knit beanie.
+// Dirk's 3D bottles, measured off real ones: the 5 fl oz woozy (red shrink seal, batch sticker on the back)
+// and the 2 fl oz dropper. The label wraps around either; holiday puts a felt Santa hat on.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { drawSticker } from './sticker.js';
@@ -25,8 +25,7 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
   rim.position.set(-6, 4, -4);
   scene.add(rim);
 
-  const BASE_Y = -4.0;
-  const CAP_TOP = 7.06; // where the beanie sits (cap top is 7.14)
+  const BASE_Y = 0;
   const root = new THREE.Group(); // floats / tilts
   const spin = new THREE.Group(); // user + auto rotation
   root.add(spin);
@@ -35,67 +34,23 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
 
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
-  // ---------- glass ----------
-  const glassProfile = [
-    // proportions taken from the studio photo of a real 5 oz woozy:
-    // straight body ~4.5 radii, short round shoulder, a stub of neck under the seal
-    [0, 0.06], [0.8, 0], [0.95, 0.03], [1.0, 0.16], [1.0, 4.5],
-    [0.99, 4.7], [0.95, 4.9], [0.86, 5.1], [0.72, 5.3], [0.58, 5.5],
-    [0.49, 5.68], [0.46, 5.85], [0.455, 6.05], [0.455, 7.0],
-  ].map(([x, y]) => new THREE.Vector2(x, y));
-  const glass = new THREE.Mesh(
-    new THREE.LatheGeometry(glassProfile, 96),
-    new THREE.MeshPhysicalMaterial({
-      color: 0xffffff, metalness: 0, roughness: 0.04, transmission: 1,
-      thickness: 0.35, ior: 1.5, envMapIntensity: 1.3, specularIntensity: 1,
-      clearcoat: 1, clearcoatRoughness: 0.03,
-    })
-  );
-  spin.add(glass);
+  // Units are inches (the woozy is ~2" across), measured off tape-measure photos of real bottles.
+  const V = (pts) => pts.map(([x, y]) => new THREE.Vector2(x, y));
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff, metalness: 0, roughness: 0.05, transmission: 1,
+    thickness: 0.3, ior: 1.5, envMapIntensity: 1.25, specularIntensity: 1,
+    clearcoat: 1, clearcoatRoughness: 0.04,
+  });
+  const sauceMat = new THREE.MeshPhysicalMaterial({
+    color: 0x7a260c, map: makeSpeckleTexture(), roughness: 0.42, clearcoat: 0.35,
+    sheen: 0.4, sheenColor: new THREE.Color(0xd8642a),
+  });
+  const fleckMat = new THREE.MeshBasicMaterial({ color: 0x4a1606 });
+  const sealMat = new THREE.MeshPhysicalMaterial({
+    color: 0xd8140e, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.25,
+    bumpMap: makeWrinkleTexture(), bumpScale: 1.2,
+  });
 
-  // ---------- sauce ----------
-  const sauceProfile = [
-    [0, 0.1], [0.9, 0.1], [0.95, 0.2], [0.95, 4.5], [0.94, 4.7],
-    [0.9, 4.9], [0.81, 5.1], [0.67, 5.3], [0.54, 5.5], [0.45, 5.68], [0.42, 5.78], [0, 5.78],
-  ].map(([x, y]) => new THREE.Vector2(x, y));
-  const sauce = new THREE.Mesh(
-    new THREE.LatheGeometry(sauceProfile, 64),
-    new THREE.MeshPhysicalMaterial({ color: 0x6a2410, roughness: 0.5, clearcoat: 0.25, sheen: 0.4, sheenColor: new THREE.Color(0xb4501e) })
-  );
-  spin.add(sauce);
-
-  // flecks of pepper floating in the neck (the foamy speckled bit in the photos)
-  const fleckGeo = new THREE.IcosahedronGeometry(0.018, 0);
-  const fleckMat = new THREE.MeshBasicMaterial({ color: 0x3a1206 });
-  const flecks = new THREE.InstancedMesh(fleckGeo, fleckMat, 140);
-  const m4 = new THREE.Matrix4();
-  for (let i = 0; i < 140; i++) {
-    const y = 5.78 + Math.random() * 0.2;
-    const r = Math.random() * 0.38;
-    const a = Math.random() * Math.PI * 2;
-    m4.makeTranslation(Math.cos(a) * r, y, Math.sin(a) * r);
-    flecks.setMatrixAt(i, m4);
-  }
-  spin.add(flecks);
-
-  // ---------- red shrink seal + cap ----------
-  const sealTex = makeWrinkleTexture();
-  const sealProfile = [
-    // shrink band over the neck, then the slightly wider cap with a rolled edge
-    [0.456, 5.98], [0.485, 6.03], [0.485, 6.42], [0.5, 6.47], [0.535, 6.5],
-    [0.55, 6.56], [0.55, 6.68], [0.54, 6.71], [0.55, 6.74], [0.55, 7.08],
-    [0.525, 7.14], [0, 7.14],
-  ].map(([x, y]) => new THREE.Vector2(x, y));
-  const seal = new THREE.Mesh(
-    new THREE.LatheGeometry(sealProfile, 96),
-    new THREE.MeshPhysicalMaterial({
-      color: 0xd8140e, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.25,
-      bumpMap: sealTex, bumpScale: 1.2,
-    })
-  );
-  spin.add(seal);
-
-  // ---------- label ----------
   // two skins: the main orange/tan label and the Christmas-run label
   const texLoader = new THREE.TextureLoader();
   const texCache = {};
@@ -105,32 +60,93 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
     return t;
   }));
   const labelTex = await loadLabel(startLabel);
-  const LABEL_H = 3.9;
-  const LABEL_THETA = LABEL_H / 1.012; // square art → arc length == height
-  const label = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.012, 1.012, LABEL_H, 160, 1, true, -LABEL_THETA / 2, LABEL_THETA),
-    new THREE.MeshStandardMaterial({ map: labelTex, alphaTest: 0.5, roughness: 0.62, envMapIntensity: 0.55, toneMapped: false })
-  );
-  label.position.y = 0.42 + LABEL_H / 2;
-  spin.add(label);
+  // paper label: matte, and skip the tone curve so the printed colors stay as printed
+  const labelMat = new THREE.MeshStandardMaterial({ map: labelTex, alphaTest: 0.5, roughness: 0.62, envMapIntensity: 0.55, toneMapped: false });
 
-  // ---------- batch sticker (back of the bottle) ----------
+  function addFlecks(group, y0, y1, r) {
+    const geo = new THREE.IcosahedronGeometry(0.016, 0);
+    const flecks = new THREE.InstancedMesh(geo, fleckMat, 120);
+    const m4 = new THREE.Matrix4();
+    for (let i = 0; i < 120; i++) {
+      const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * r;
+      m4.makeTranslation(Math.cos(a) * rr, y0 + Math.random() * (y1 - y0), Math.sin(a) * rr);
+      flecks.setMatrixAt(i, m4);
+    }
+    group.add(flecks);
+  }
+  function addLabel(group, radius, height, bottom) {
+    const theta = height / radius; // square art → arc length == height
+    const mesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius, radius, height, 160, 1, true, -theta / 2, theta), labelMat);
+    mesh.position.y = bottom + height / 2;
+    group.add(mesh);
+  }
+
+  // ---------- 5 fl oz woozy: 6.6" tall, 2" across, long tapering neck, red shrink seal ----------
+  const woozy = new THREE.Group();
+  woozy.add(new THREE.Mesh(new THREE.LatheGeometry(V([
+    [0, 0.05], [0.8, 0], [0.95, 0.03], [1.0, 0.15], [1.0, 3.45],
+    [0.97, 3.65], [0.9, 3.85], [0.8, 4.05], [0.7, 4.3], [0.6, 4.6],
+    [0.53, 4.9], [0.5, 5.2], [0.49, 5.5], [0.49, 5.85],
+  ]), 96), glassMat));
+  woozy.add(new THREE.Mesh(new THREE.LatheGeometry(V([
+    [0, 0.1], [0.9, 0.1], [0.95, 0.2], [0.95, 3.45], [0.92, 3.65],
+    [0.85, 3.85], [0.75, 4.05], [0.65, 4.3], [0.57, 4.55], [0, 4.55],
+  ]), 64), sauceMat));
+  addFlecks(woozy, 4.55, 4.75, 0.5);
+  woozy.add(new THREE.Mesh(new THREE.LatheGeometry(V([
+    [0.545, 4.86], [0.565, 4.92], [0.545, 5.05], [0.515, 5.3], [0.51, 5.75],
+    [0.53, 5.8], [0.55, 5.86], [0.55, 6.48], [0.52, 6.55], [0, 6.55],
+  ]), 96), sealMat));
+  addLabel(woozy, 1.012, 3.0, 0.38); // the 3" × 3" big-bottle label
+
+  // batch sticker on the back of the woozy
   const stickerCanvas = document.createElement('canvas');
   stickerCanvas.width = stickerCanvas.height = 512;
   const stickerTex = new THREE.CanvasTexture(stickerCanvas);
   stickerTex.colorSpace = THREE.SRGBColorSpace;
   stickerTex.anisotropy = maxAniso;
-  const ST = 1.35;
+  const ST = 1.2;
   const sticker = new THREE.Mesh(
     new THREE.CylinderGeometry(1.016, 1.016, ST, 64, 1, true, Math.PI - ST / 2 / 1.016, ST / 1.016),
     new THREE.MeshStandardMaterial({ map: stickerTex, transparent: true, alphaTest: 0.4, roughness: 0.5 })
   );
-  sticker.position.y = 2.7;
-  spin.add(sticker);
+  sticker.position.y = 1.95;
+  woozy.add(sticker);
 
-  // ---------- holiday beanie ----------
-  const hat = makeBeanie();
-  hat.position.y = CAP_TOP;
+  // ---------- 2 fl oz Boston round with a black dropper: ~1.6" across ----------
+  const dropper = new THREE.Group();
+  dropper.add(new THREE.Mesh(new THREE.LatheGeometry(V([
+    [0, 0.05], [0.65, 0], [0.76, 0.03], [0.8, 0.13], [0.8, 2.68],
+    [0.78, 2.86], [0.72, 3.0], [0.6, 3.11], [0.47, 3.18], [0.42, 3.24], [0.41, 3.34],
+  ]), 96), glassMat));
+  dropper.add(new THREE.Mesh(new THREE.LatheGeometry(V([
+    [0, 0.09], [0.72, 0.09], [0.76, 0.16], [0.76, 2.68], [0.74, 2.85], [0.68, 2.97], [0.56, 3.06], [0, 3.06],
+  ]), 64), sauceMat));
+  addFlecks(dropper, 3.0, 3.2, 0.38);
+  const ribs = makeRibTexture();
+  ribs.wrapS = ribs.wrapT = THREE.RepeatWrapping;
+  ribs.repeat.set(56, 1);
+  dropper.add(new THREE.Mesh(new THREE.LatheGeometry(V([
+    [0.415, 3.22], [0.47, 3.24], [0.47, 3.9], [0.45, 3.95], [0.26, 3.97], [0, 3.97],
+  ]), 96), new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5, bumpMap: ribs, bumpScale: 2 })));
+  dropper.add(new THREE.Mesh(new THREE.LatheGeometry(V([
+    [0.245, 3.95], [0.25, 4.1], [0.24, 4.32], [0.21, 4.5], [0.13, 4.61], [0, 4.64],
+  ]), 64), new THREE.MeshPhysicalMaterial({ color: 0x0c0c0c, roughness: 0.25, clearcoat: 0.8 })));
+  addLabel(dropper, 0.812, 2.0, 0.3);
+  dropper.visible = false;
+
+  spin.add(woozy, dropper);
+  const MODELS = {
+    // capTop: where the hat band lands; top: highest point bare; view: how much height to frame
+    woozy: { group: woozy, capTop: 6.5, top: 6.55, hatScale: 1, view: 8.9 },
+    dropper: { group: dropper, capTop: 3.9, top: 4.64, hatScale: 0.82, view: 7.0 },
+  };
+  let model = MODELS.woozy;
+
+  // ---------- holiday Santa hat (the felt ones from the photos) ----------
+  const hat = makeSantaHat();
+  hat.position.y = model.capTop;
   hat.visible = false;
   spin.add(hat);
 
@@ -141,8 +157,10 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
   );
   halo.rotation.x = Math.PI / 2 - 0.22;
   halo.rotation.y = -0.1;
-  const HALO_Y = { bare: CAP_TOP + 0.75, hat: CAP_TOP + 2.45 };
-  let haloY = HALO_Y.bare;
+  const HAT_H = 2.55; // band bottom to pom-pom top
+  const haloTarget = () => (hatWanted ? model.capTop + HAT_H * model.hatScale + 0.35 : model.top + 0.55);
+  let hatWanted = false;
+  let haloY = model.capTop + 0.75;
   halo.position.y = haloY;
   root.add(halo); // on root so it doesn't spin with the bottle
 
@@ -161,16 +179,19 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
     const h = container.clientHeight || 1;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // fit ~13.2 units of height (bottle + hat), or the bottle width on very narrow stages
-    const fitH = 11.2;
-    const vFov = THREE.MathUtils.degToRad(camera.fov);
-    let dist = fitH / 2 / Math.tan(vFov / 2);
-    const minWidth = 3.4;
-    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-    dist = Math.max(dist, minWidth / 2 / Math.tan(hFov / 2));
-    camera.position.set(0, 0.9, dist);
-    camera.lookAt(0, 0.6, 0);
     camera.updateProjectionMatrix();
+    frame(viewH);
+  }
+  // frame the bottle (plus hat and halo) from its base up; eases when the bottle or hat changes
+  let viewH = 8.9;
+  function frame(h) {
+    const vFov = THREE.MathUtils.degToRad(camera.fov);
+    let dist = h / 2 / Math.tan(vFov / 2);
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+    dist = Math.max(dist, 3.4 / 2 / Math.tan(hFov / 2));
+    const cy = BASE_Y - 0.45 + h / 2;
+    camera.position.set(0, cy + 0.35, dist);
+    camera.lookAt(0, cy, 0);
   }
   new ResizeObserver(resize).observe(container);
   resize();
@@ -197,13 +218,13 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
   el.addEventListener('pointercancel', end);
 
   // ---------- hat physics ----------
-  let hatWanted = false, hatY = CAP_TOP, hatVy = 0, squash = 0, hatLeaving = false;
+  let hatY = model.capTop, hatVy = 0, squash = 0, hatLeaving = false;
   function setHat(on) {
     if (on === hatWanted) return;
     hatWanted = on;
     if (on) {
       hat.visible = true; hatLeaving = false;
-      hatY = CAP_TOP + 7; hatVy = 0;
+      hatY = model.capTop + 7; hatVy = 0;
     } else if (hat.visible) {
       hatLeaving = true; hatVy = 9;
     }
@@ -224,9 +245,21 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
     labelKind = kind;
     const tex = await loadLabel(kind);
     if (kind !== labelKind) return; // a newer pick won
-    label.material.map = tex;
-    label.material.needsUpdate = true;
+    labelMat.map = tex;
+    labelMat.needsUpdate = true;
     paintHalo(kind);
+  }
+
+  // swap bottles with a little pop
+  let pop = 1;
+  function setModel(name) {
+    const next = MODELS[name];
+    if (!next || next === model) return;
+    model.group.visible = false;
+    model = next;
+    model.group.visible = true;
+    pop = 0;
+    if (hat.visible && !hatLeaving) { hatY = Math.max(hatY, model.capTop); hatVy = 0; }
   }
 
   async function setSticker(kind) {
@@ -254,6 +287,13 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
       rot += (vel + auto) * dt;
     }
     spin.rotation.y = rot;
+    const wantH = model.view + (hatWanted ? HAT_H * model.hatScale * 0.62 : 0);
+    if (Math.abs(wantH - viewH) > 0.002) { viewH += (wantH - viewH) * Math.min(1, dt * 3); frame(viewH); }
+    if (pop < 1) {
+      pop = Math.min(1, pop + dt * 3.2);
+      const e = 1 + Math.sin(pop * Math.PI) * 0.08 * (1 - pop) - (1 - pop) * 0.12;
+      model.group.scale.setScalar(e);
+    }
     if (!reduceMotion) {
       root.rotation.z = Math.sin(t * 0.7) * 0.035;
       root.position.y = BASE_Y + Math.sin(t * 1.1) * 0.08;
@@ -266,8 +306,8 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
         if (hatY > 20) { hat.visible = false; hatLeaving = false; hat.rotation.z = 0; }
       } else {
         hatVy -= 38 * dt; hatY += hatVy * dt;
-        if (hatY < CAP_TOP) {
-          hatY = CAP_TOP;
+        if (hatY < model.capTop) {
+          hatY = model.capTop;
           if (Math.abs(hatVy) > 1.2) { squash = Math.min(0.35, Math.abs(hatVy) * 0.02); hatVy = -hatVy * 0.32; }
           else hatVy = 0;
         }
@@ -275,57 +315,80 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
         hat.rotation.z = -0.12 + Math.sin(t * 2) * 0.015;
       }
       hat.position.y = hatY;
-      hat.scale.set(1 + squash, 1 - squash, 1 + squash);
+      const k = model.hatScale;
+      hat.scale.set(k * (1 + squash), k * (1 - squash), k * (1 + squash));
     }
 
-    // halo floats above the cap, or above the beanie when it's on
-    const haloTarget = hatWanted ? HALO_Y.hat : HALO_Y.bare;
-    haloY += (haloTarget - haloY) * Math.min(1, dt * 4);
+    // halo floats above the cap, or above the Santa hat when it's on
+    haloY += (haloTarget() - haloY) * Math.min(1, dt * 4);
     halo.position.y = haloY + (reduceMotion ? 0 : Math.sin(t * 1.8) * 0.06);
     halo.rotation.z = reduceMotion ? 0 : Math.sin(t * 0.9) * 0.08;
 
     renderer.render(scene, camera);
   });
 
-  return { setHat, setSticker, setLabel, nudge: (v = 6) => { vel += v; idleFor = 0; } };
+  return { setHat, setSticker, setLabel, setModel, nudge: (v = 6) => { vel += v; idleFor = 0; } };
 }
 
 // ---------------------------------------------------------------------------
 
-function makeBeanie() {
+function makeSantaHat() {
+  // felt cone with a fuzzy white band and pom-pom; band sits at y=0, tip leans over a little
   const group = new THREE.Group();
-  const ribTex = makeRibTexture();
-  ribTex.wrapS = ribTex.wrapT = THREE.RepeatWrapping;
-  const knit = (repeat) => {
-    const t = ribTex.clone(); t.needsUpdate = true; t.repeat.set(repeat, 1);
-    return new THREE.MeshStandardMaterial({ color: 0xd8181c, roughness: 0.95, map: t, bumpMap: t, bumpScale: 3 });
+  const fuzz = (geo, amt) => {
+    const p = geo.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const n = Math.sin(v.x * 53.1 + v.y * 19.7) * Math.cos(v.z * 47.3 - v.y * 31.9) + (Math.random() - 0.5);
+      p.setXYZ(i, v.x * (1 + n * amt), v.y + n * amt * 0.3, v.z * (1 + n * amt));
+    }
+    geo.computeVertexNormals();
+    return geo;
   };
+  const fur = new THREE.MeshStandardMaterial({ color: 0xfbf8f2, roughness: 1 });
+  const felt = new THREE.MeshPhysicalMaterial({ color: 0xb8121a, roughness: 1, sheen: 0.8, sheenRoughness: 0.7, sheenColor: new THREE.Color(0xff5a48) });
 
-  const cuff = new THREE.LatheGeometry([
-    [0.5, -0.42], [0.6, -0.42], [0.66, -0.36], [0.68, -0.15], [0.68, 0.18], [0.66, 0.32], [0.6, 0.36],
+  const band = new THREE.LatheGeometry([
+    [0.56, -0.12], [0.7, -0.1], [0.74, 0.05], [0.74, 0.36], [0.7, 0.48], [0.58, 0.5],
   ].map(([x, y]) => new THREE.Vector2(x, y)), 72);
-  group.add(new THREE.Mesh(cuff, knit(36)));
+  group.add(new THREE.Mesh(fuzz(band, 0.03), fur));
 
-  const body = new THREE.LatheGeometry([
-    [0.6, 0.3], [0.63, 0.5], [0.62, 0.72], [0.57, 0.92], [0.47, 1.1], [0.33, 1.24], [0.17, 1.32], [0, 1.35],
-  ].map(([x, y]) => new THREE.Vector2(x, y)), 72);
-  group.add(new THREE.Mesh(body, knit(28)));
-
-  // pom-pom: fuzzy displaced sphere
-  const pomGeo = new THREE.IcosahedronGeometry(0.34, 5);
-  const p = pomGeo.attributes.position;
-  const v = new THREE.Vector3();
+  // cone, then bend it so the tip flops to one side
+  const H = 2.0;
+  const cone = new THREE.LatheGeometry([
+    [0.64, 0.4], [0.62, 0.75], [0.53, 1.15], [0.4, 1.6], [0.25, 2.0], [0.11, 2.25], [0, H + 0.4],
+  ].map(([x, y]) => new THREE.Vector2(x, y)), 64, 0, Math.PI * 2);
+  const p = cone.attributes.position;
   for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i);
-    const n = Math.sin(v.x * 41.3 + v.y * 17.1) * Math.cos(v.z * 37.7 - v.y * 23.9) + (Math.random() - 0.5) * 0.9;
-    v.multiplyScalar(1 + n * 0.07);
-    p.setXYZ(i, v.x, v.y, v.z);
+    const y = p.getY(i), t = Math.max(0, (y - 0.4) / H);
+    p.setX(i, p.getX(i) + t * t * 0.5);
+    p.setY(i, y - t * t * 0.15);
   }
-  pomGeo.computeVertexNormals();
-  const pom = new THREE.Mesh(pomGeo, new THREE.MeshStandardMaterial({ color: 0xfbf7ef, roughness: 1 }));
-  pom.position.y = 1.55;
+  cone.computeVertexNormals();
+  group.add(new THREE.Mesh(cone, felt));
+
+  const pom = new THREE.Mesh(fuzz(new THREE.IcosahedronGeometry(0.22, 4), 0.09), fur);
+  pom.position.set(0.5, H + 0.4 - 0.15 + 0.04, 0);
   group.add(pom);
   return group;
+}
+
+function makeSpeckleTexture() {
+  // the pepper flecks you can see through the glass
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 900; i++) {
+    g.fillStyle = Math.random() > 0.35 ? 'rgba(255,214,170,0.9)' : 'rgba(90,30,10,0.7)';
+    const r = 0.4 + Math.random() * 1.1;
+    g.beginPath(); g.arc(Math.random() * 256, Math.random() * 256, r, 0, Math.PI * 2); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(3, 3);
+  return t;
 }
 
 function makeRibTexture() {

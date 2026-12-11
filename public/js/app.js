@@ -57,6 +57,7 @@ function selectVariant(id) {
     bottle.setHat(id === 'holiday');
     bottle.setSticker(id === 'holiday' ? 'holiday' : 'batch');
     bottle.setLabel(id === 'holiday' ? 'holiday' : 'main');
+    bottle.setModel(id === 'dropper' ? 'dropper' : 'woozy');
     bottle.nudge(5);
   }
 }
@@ -243,6 +244,7 @@ async function boot3D() {
     host.classList.add('is-3d');
     bottle.setHat(state.variant === 'holiday');
     bottle.setSticker(state.variant === 'holiday' ? 'holiday' : 'batch');
+    bottle.setModel(state.variant === 'dropper' ? 'dropper' : 'woozy');
   } catch (err) {
     console.warn('3D bottle unavailable, showing the label instead.', err);
     host.classList.add('is-flat');
