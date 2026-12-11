@@ -29,9 +29,7 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
   fill.position.set(7, 2, 4);
   scene.add(fill);
 
-  const root = new THREE.Group(); // floats / tilts
-  const spin = new THREE.Group(); // user + auto rotation
-  root.add(spin);
+  const root = new THREE.Group(); // floats / tilts; holds one stand per bottle
   scene.add(root);
 
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
@@ -64,33 +62,40 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
     color: 0xdedbd0, roughness: 0.08, transparent: true, opacity: 0.32, depthWrite: false, envMapIntensity: 0.6,
   });
 
-  // labels: the main tan/orange one and the Christmas-run one
+  // labels: 3x3 for the 5 oz bottle, 3.5x2 for the dropper; each in the main (tan/orange) and holiday colors
   const texLoader = new THREE.TextureLoader();
   const texCache = {};
-  const loadLabel = (kind) => (texCache[kind] ||= texLoader.loadAsync(labels[kind]).then((t) => {
+  const loadLabel = (key) => (texCache[key] ||= texLoader.loadAsync(labels[key]).then((t) => {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = maxAniso;
     return t;
   }));
-  const labelTex = await loadLabel(startLabel);
+  const paper = makePaperTexture();
   // uncoated paper: matte, its printed colors kept, shaded softly as it wraps around the glass
-  const labelMat = new THREE.MeshStandardMaterial({
-    map: labelTex, roughness: 0.92, envMapIntensity: 0.55, bumpMap: makePaperTexture(), bumpScale: 0.25, toneMapped: false,
-  });
-  labelMat.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
-      vec3 Lk = normalize((viewMatrix * vec4(-0.55, 0.35, 0.75, 0.0)).xyz);
-      float lam = max(dot(normalize(normal), Lk), 0.0);
-      float ndv = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
-      outgoingLight = diffuseColor.rgb * (0.6 + 0.42 * lam) * mix(0.75, 1.0, smoothstep(0.0, 0.5, ndv))
-        + outgoingLight * 0.04;
-      #include <opaque_fragment>`);
-  };
+  function makeLabelMat(map) {
+    const m = new THREE.MeshStandardMaterial({
+      map, roughness: 0.92, envMapIntensity: 0.55, bumpMap: paper, bumpScale: 0.25, toneMapped: false,
+    });
+    m.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
+        vec3 Lk = normalize((viewMatrix * vec4(-0.55, 0.35, 0.75, 0.0)).xyz);
+        float lam = max(dot(normalize(normal), Lk), 0.0);
+        float ndv = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+        outgoingLight = diffuseColor.rgb * (0.6 + 0.42 * lam) * mix(0.75, 1.0, smoothstep(0.0, 0.5, ndv))
+          + outgoingLight * 0.04;
+        #include <opaque_fragment>`);
+    };
+    return m;
+  }
+  const [bigTex, smallTex] = await Promise.all([loadLabel(startLabel), loadLabel(`${startLabel}Small`)]);
+  const labelMat = makeLabelMat(bigTex);
+  const smallLabelMat = makeLabelMat(smallTex);
 
-  function addLabel(group, radius, height, bottom) {
-    const theta = height / radius; // square art: arc length == height
+  // wrap a label round the glass: arc length = the art's width, centered on the front
+  function addLabel(group, radius, height, bottom, mat = labelMat, aspect = 1) {
+    const theta = (height * aspect) / radius;
     const mesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(radius, radius, height, 180, 1, true, -theta / 2, theta), labelMat);
+      new THREE.CylinderGeometry(radius, radius, height, 200, 1, true, -theta / 2, theta), mat);
     mesh.position.y = bottom + height / 2;
     group.add(mesh);
   }
@@ -165,25 +170,33 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
   ]), 96), new THREE.MeshPhysicalMaterial({ color: 0x0b0b0b, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1.1 }));
   bulb.position.y = 4.12;
   dropper.add(bulb);
-  addLabel(dropper, 0.862, 1.93, 0.5);
-  dropper.visible = false;
+  // the 3.5x2 label wraps most of the way round the 2 oz bottle
+  addLabel(dropper, 0.862, 2.0, 0.42, smallLabelMat, 1950 / 1200);
 
-  spin.add(woozy, dropper);
-  const MODELS = {
-    // capTop: where the hat band lands; top: highest point bare; view: how much height to frame
-    woozy: { group: woozy, capTop: 6.78, top: 7.6, hatScale: 1, view: 8.7 },
-    dropper: { group: dropper, capTop: 3.42, top: 4.99, hatScale: 0.78, view: 6.8 },
+  // ---------- stands: each bottle spins on its own axis and wears its own hat ----------
+  const HAT_H = 3.6; // band bottom to pom-pom top, at hat scale 1
+  function makeStand(group, { capTop, top, hatScale, offset }) {
+    const stand = new THREE.Group();
+    stand.add(group);
+    const hat = makeSantaHat();
+    hat.visible = false;
+    stand.add(hat);
+    stand.visible = false;
+    root.add(stand);
+    return { stand, group, hat, capTop, top, hatScale, offset, x: 0, tx: 0, pop: 1, on: false, hatOn: false, y: capTop, vy: 0, squash: 0, leaving: false };
+  }
+  const W = makeStand(woozy, { capTop: 6.78, top: 7.6, hatScale: 1, offset: 0 });
+  const D = makeStand(dropper, { capTop: 3.42, top: 4.99, hatScale: 0.78, offset: 0 });
+  dropper.visible = true;
+  // layouts: one bottle, or the gift box pair side by side
+  const LAYOUTS = {
+    woozy: { stands: [[W, 0]], view: 8.7, width: 3.2, hero: W },
+    dropper: { stands: [[D, 0]], view: 6.8, width: 3.2, hero: D },
+    pair: { stands: [[W, -1.2], [D, 1.35]], view: 8.7, width: 5.6, hero: W },
   };
-  let model = MODELS.woozy;
+  let layout = LAYOUTS.woozy;
 
-  // ---------- holiday Santa hat ----------
-  const hat = makeSantaHat();
-  hat.position.y = model.capTop;
-  hat.visible = false;
-  spin.add(hat);
-  const HAT_H = 3.6; // band bottom to pom-pom top
-
-  // ---------- Dirk's halo ----------
+  // ---------- Dirk's halo, over the hero bottle ----------
   const halo = new THREE.Mesh(
     new THREE.TorusGeometry(0.62, 0.06, 20, 96),
     new THREE.MeshStandardMaterial({ color: 0xffc21a, emissive: 0xffa800, emissiveIntensity: 0.6, roughness: 0.3, metalness: 0.3 })
@@ -191,42 +204,48 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
   halo.rotation.x = Math.PI / 2 - 0.22;
   halo.rotation.y = -0.1;
   let hatWanted = false;
-  const haloTarget = () => (hatWanted ? model.capTop + HAT_H * model.hatScale + 0.15 : model.top + 0.55);
-  let haloY = haloTarget();
+  const haloTarget = () => {
+    const h = layout.hero;
+    return hatWanted ? h.capTop + HAT_H * h.hatScale + 0.15 : h.top + 0.55;
+  };
+  let haloY = haloTarget(), haloX = 0;
   root.add(halo); // on root so it doesn't spin with the bottle
 
-  // ---------- contact shadow ----------
-  const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.6, 3.0),
-    new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, depthWrite: false, toneMapped: false })
-  );
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.set(0.35, -0.005, -0.15);
-  shadow.renderOrder = -1;
-  root.add(shadow);
+  // ---------- contact shadows ----------
+  const shadowTex = makeShadowTexture();
+  for (const S of [W, D]) {
+    const sh = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.6 * S.hatScale, 3.0 * S.hatScale),
+      new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false })
+    );
+    sh.rotation.x = -Math.PI / 2;
+    sh.position.set(0.35, -0.005, -0.15);
+    sh.renderOrder = -1;
+    S.stand.add(sh);
+  }
 
   // ---------- sizing ----------
-  let viewH = model.view;
+  const viewFor = () => layout.view + (hatWanted ? HAT_H * layout.hero.hatScale * 0.95 : 0);
+  let viewH = viewFor(), viewW = layout.width;
   function resize() {
     const w = container.clientWidth || 1;
     const h = container.clientHeight || 1;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    frame(viewH);
+    frame();
   }
-  // frame the bottle (plus hat and halo) from its base up, seen from a little above like the render
-  function frame(h) {
+  // frame the bottles (plus hats and halo) from the base up, seen from a little above like the render
+  function frame() {
     const vFov = THREE.MathUtils.degToRad(camera.fov);
-    let dist = h / 2 / Math.tan(vFov / 2);
+    let dist = viewH / 2 / Math.tan(vFov / 2);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-    dist = Math.max(dist, 3.2 / 2 / Math.tan(hFov / 2));
-    const cy = -0.35 + h / 2;
+    dist = Math.max(dist, viewW / 2 / Math.tan(hFov / 2));
+    const cy = -0.35 + viewH / 2;
     camera.position.set(0, cy + dist * 0.12, dist);
     camera.lookAt(0, cy, 0);
   }
   new ResizeObserver(resize).observe(container);
-  resize();
 
   // ---------- interaction: drag to spin ----------
   let rot = -0.3, vel = 0, dragging = false, lastX = 0, lastT = 0, idleFor = 0;
@@ -249,17 +268,24 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
 
-  // ---------- hat drop ----------
-  let hatY = model.capTop, hatVy = 0, squash = 0, hatLeaving = false;
+  // ---------- hats: drop on, fly off ----------
+  function dropHat(S, delay = 0) {
+    S.hat.visible = true; S.leaving = false;
+    S.y = S.capTop + 7 + delay * 6; S.vy = 0;
+  }
+  function liftHat(S) { if (S.hat.visible) { S.leaving = true; S.vy = 9; } }
+  function syncHats() {
+    layout.stands.forEach(([S], i) => {
+      const want = hatWanted && S.on;
+      if (want && (!S.hat.visible || S.leaving)) dropHat(S, i * 0.4);
+      else if (!want && S.hat.visible && !S.leaving) liftHat(S);
+    });
+  }
   function setHat(on) {
     if (on === hatWanted) return;
     hatWanted = on;
-    if (on) {
-      hat.visible = true; hatLeaving = false;
-      hatY = model.capTop + 7; hatVy = 0;
-    } else if (hat.visible) {
-      hatLeaving = true; hatVy = 9;
-    }
+    for (const S of [W, D]) if (!on) liftHat(S);
+    syncHats();
   }
 
   const HALO = {
@@ -275,23 +301,33 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
   async function setLabel(kind) {
     if (kind === labelKind) return;
     labelKind = kind;
-    const tex = await loadLabel(kind);
+    const [big, small] = await Promise.all([loadLabel(kind), loadLabel(`${kind}Small`)]);
     if (kind !== labelKind) return; // a newer pick won
-    labelMat.map = tex;
-    labelMat.needsUpdate = true;
+    labelMat.map = big; labelMat.needsUpdate = true;
+    smallLabelMat.map = small; smallLabelMat.needsUpdate = true;
     paintHalo(kind);
   }
 
-  let pop = 1;
-  function setModel(name) {
-    const next = MODELS[name];
-    if (!next || next === model) return;
-    model.group.visible = false;
-    model = next;
-    model.group.visible = true;
-    pop = 0;
-    if (hat.visible && !hatLeaving) { hatY = Math.max(hatY, model.capTop); hatVy = 0; }
+  // swap layouts: bottles slide into place, newcomers pop in
+  function setModel(name, { instant = false } = {}) {
+    const next = LAYOUTS[name];
+    if (!next || (next === layout && !instant)) return;
+    layout = next;
+    for (const S of [W, D]) {
+      const slot = layout.stands.find(([s]) => s === S);
+      if (slot) {
+        if (!S.on || instant) { S.x = slot[1]; S.pop = instant ? 1 : 0; }
+        S.on = true; S.tx = slot[1]; S.stand.visible = true;
+      } else {
+        S.on = false; S.stand.visible = false;
+        S.hat.visible = false; S.leaving = false;
+      }
+    }
+    syncHats();
   }
+  setModel('woozy', { instant: true });
+  viewH = viewFor();
+  resize();
 
   async function setSticker(kind) {
     await drawSticker(stickerCanvas, kind);
@@ -305,6 +341,27 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
   let visible = true;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(container);
 
+  function stepHat(S, dt, t) {
+    if (!S.hat.visible) return;
+    if (S.leaving) {
+      S.vy += 14 * dt; S.y += S.vy * dt;
+      S.hat.rotation.z += dt * 2.5;
+      if (S.y > 20) { S.hat.visible = false; S.leaving = false; S.hat.rotation.z = 0; }
+    } else {
+      S.vy -= 38 * dt; S.y += S.vy * dt;
+      if (S.y < S.capTop) {
+        S.y = S.capTop;
+        if (Math.abs(S.vy) > 1.2) { S.squash = Math.min(0.3, Math.abs(S.vy) * 0.018); S.vy = -S.vy * 0.3; }
+        else S.vy = 0;
+      }
+      S.squash *= Math.pow(0.002, dt);
+      S.hat.rotation.z = -0.05 + Math.sin(t * 2 + S.offset) * 0.012;
+    }
+    S.hat.position.y = S.y;
+    const k = S.hatScale;
+    S.hat.scale.set(k * (1 + S.squash), k * (1 - S.squash), k * (1 + S.squash));
+  }
+
   const loop = () => {
     timer.update();
     const dt = Math.min(timer.getDelta(), 0.05);
@@ -317,40 +374,32 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
       const auto = reduceMotion ? 0 : 0.28 * Math.min(1, idleFor / 1.5);
       rot += (vel + auto) * dt;
     }
-    spin.rotation.y = rot;
-    const wantH = model.view + (hatWanted ? HAT_H * model.hatScale * 0.95 : 0);
-    if (Math.abs(wantH - viewH) > 0.002) { viewH += (wantH - viewH) * Math.min(1, dt * 3); frame(viewH); }
-    if (pop < 1) {
-      pop = Math.min(1, pop + dt * 3.2);
-      model.group.scale.setScalar(1 + Math.sin(pop * Math.PI) * 0.08 * (1 - pop) - (1 - pop) * 0.12);
+    const wantH = viewFor(), wantW = layout.width;
+    if (Math.abs(wantH - viewH) > 0.002 || Math.abs(wantW - viewW) > 0.002) {
+      const k = Math.min(1, dt * 3);
+      viewH += (wantH - viewH) * k; viewW += (wantW - viewW) * k;
+      frame();
+    }
+    for (const S of [W, D]) {
+      if (!S.on) continue;
+      S.x += (S.tx - S.x) * Math.min(1, dt * 6);
+      S.stand.position.x = S.x;
+      S.group.rotation.y = rot + S.offset;
+      S.hat.rotation.y = rot + S.offset;
+      if (S.pop < 1) {
+        S.pop = Math.min(1, S.pop + dt * 3.2);
+        S.group.scale.setScalar(1 + Math.sin(S.pop * Math.PI) * 0.08 * (1 - S.pop) - (1 - S.pop) * 0.12);
+      }
+      stepHat(S, dt, t);
     }
     if (!reduceMotion) {
-      root.rotation.z = Math.sin(t * 0.7) * 0.025;
+      root.rotation.z = Math.sin(t * 0.7) * 0.02;
       root.position.y = Math.sin(t * 1.1) * 0.06;
     }
 
-    if (hat.visible) {
-      if (hatLeaving) {
-        hatVy += 14 * dt; hatY += hatVy * dt;
-        hat.rotation.z += dt * 2.5;
-        if (hatY > 20) { hat.visible = false; hatLeaving = false; hat.rotation.z = 0; }
-      } else {
-        hatVy -= 38 * dt; hatY += hatVy * dt;
-        if (hatY < model.capTop) {
-          hatY = model.capTop;
-          if (Math.abs(hatVy) > 1.2) { squash = Math.min(0.3, Math.abs(hatVy) * 0.018); hatVy = -hatVy * 0.3; }
-          else hatVy = 0;
-        }
-        squash *= Math.pow(0.002, dt);
-        hat.rotation.z = -0.05 + Math.sin(t * 2) * 0.012;
-      }
-      hat.position.y = hatY;
-      const k = model.hatScale;
-      hat.scale.set(k * (1 + squash), k * (1 - squash), k * (1 + squash));
-    }
-
     haloY += (haloTarget() - haloY) * Math.min(1, dt * 4);
-    halo.position.y = haloY + (reduceMotion ? 0 : Math.sin(t * 1.8) * 0.06);
+    haloX += (layout.hero.tx - haloX) * Math.min(1, dt * 6);
+    halo.position.set(haloX, haloY + (reduceMotion ? 0 : Math.sin(t * 1.8) * 0.06), 0);
     halo.rotation.z = reduceMotion ? 0 : Math.sin(t * 0.9) * 0.08;
 
     renderer.render(scene, camera);

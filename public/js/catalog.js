@@ -8,20 +8,22 @@ export const STORE = {
       name: 'Holiday Gift Box',
       size: 'gift box',
       price: 25,
-      blurb: 'The holiday run, boxed up. Hats on.',
+      blurb: 'One of each, both in the holiday label. Hats on.',
       badge: 'Limited',
     },
     batch17: {
-      name: 'Batch 17',
+      name: '5 oz Bottle',
       size: '5 oz shaker',
       price: 12,
-      blurb: 'Dirk on the label. Hot and sweet.',
+      blurb: 'Batch 17. Our most popular size.',
+      holidayBadge: 'Limited', // holiday label in holiday mode
     },
     dropper: {
-      name: 'Batch 17 Dropper',
+      name: '2 oz Dropper',
       size: '2 oz dropper',
       price: 5,
       blurb: 'Pocket size, for the car or bag.',
+      holidayBadge: 'Limited',
     },
   },
 };

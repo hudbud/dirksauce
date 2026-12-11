@@ -230,6 +230,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
   animation: halo 3.6s ease-in-out infinite;
 }
 .shot[data-shot="holiday-woozy"] .shot__halo { top: -4%; width: 62%; }
+.shot[data-shot="holiday-dropper"] .shot__halo { top: -5%; width: 62%; }
+.shot--pair .shot__float { display: flex; align-items: flex-end; gap: 2cqh; }
+.shot--pair .shot__float img { height: 100%; }
+.shot--pair .shot__float img.shot__second { height: 66.7%; }
+.shot--pair .shot__halo { left: 22%; width: 34%; top: -4%; }
 @keyframes bob { 50% { translate: 0 -1.1cqh; } }
 @keyframes hop { 40% { transform: translateY(-3cqh) rotate(-2deg); } 70% { transform: translateY(.4cqh) scaleY(.985); } }
 @keyframes halo { 50% { transform: translateY(-.8cqh) rotate(-4deg); } }

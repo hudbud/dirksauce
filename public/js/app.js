@@ -23,6 +23,8 @@ function saveBag() {
 }
 
 // ---------- options UI ----------
+// in holiday mode every bottle wears the limited 2026 holiday label
+const badgeFor = (v) => v.badge || (state.holiday && v.holidayBadge) || '';
 function renderVariants() {
   const wrap = $('[data-variants]');
   wrap.innerHTML = '';
@@ -36,7 +38,7 @@ function renderVariants() {
       <span class="variant__swatch" aria-hidden="true"></span>
       <span class="variant__text"><strong>${v.name}</strong><small>${v.blurb}</small></span>
       <span class="variant__price">${money(v.price)} · ${v.size}</span>
-      ${v.badge ? `<span class="variant__badge">${v.badge}</span>` : ''}`;
+      ${badgeFor(v) ? `<span class="variant__badge">${badgeFor(v)}</span>` : ''}`;
     b.addEventListener('click', () => selectVariant(id));
     wrap.append(b);
   }
@@ -224,20 +226,31 @@ function reveals() {
 }
 
 // ---------- the bottle (cut-outs of the product renders) ----------
-const SHOT_FOR = { holiday: 'holiday-woozy', batch17: 'main-woozy', dropper: 'main-dropper' };
+// What the hero shows for a pick: the gift box is both bottles; in holiday mode (or for the gift box)
+// the bottles wear the holiday labels and Santa hats.
+function lookFor(variant) {
+  const holiday = state.holiday || variant === 'holiday';
+  const model = variant === 'holiday' ? 'pair' : variant === 'dropper' ? 'dropper' : 'woozy';
+  const shot = model === 'pair' ? 'holiday-pair' : `${holiday ? 'holiday' : 'main'}-${model}`;
+  return { holiday, model, shot, label: holiday ? 'holiday' : 'main' };
+}
 let bottle = null; // the 3D bottle, once it has loaded
+function dress(b, look) {
+  b.setLabel(look.label);
+  b.setSticker(look.holiday ? 'holiday' : 'batch');
+  b.setModel(look.model);
+  b.setHat(look.holiday);
+}
 function showShot(variant) {
-  const id = SHOT_FOR[variant] || 'main-woozy';
+  const look = lookFor(variant);
+  const id = look.shot;
   if (bottle) {
-    bottle.setHat(variant === 'holiday');
-    bottle.setSticker(variant === 'holiday' ? 'holiday' : 'batch');
-    bottle.setLabel(variant === 'holiday' ? 'holiday' : 'main');
-    bottle.setModel(variant === 'dropper' ? 'dropper' : 'woozy');
+    dress(bottle, look);
     bottle.nudge(5);
   }
   $$('[data-shot]').forEach((el) => {
     const on = el.dataset.shot === id;
-    if (on) el.querySelector('img').loading = 'eager';
+    if (on) el.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; });
     el.classList.toggle('is-on', on);
   });
 }
@@ -283,15 +296,15 @@ async function boot3D() {
     const probe = document.createElement('canvas');
     if (!probe.getContext('webgl2') && !probe.getContext('webgl')) throw new Error('no webgl');
     const { createBottle } = await import('./bottle.js');
-    const kind = state.variant === 'holiday' ? 'holiday' : 'main';
+    const look = lookFor(state.variant);
     const b = await createBottle(host, {
-      labels: { main: 'assets/img/label-main.webp', holiday: 'assets/img/label-holiday.webp' },
-      label: kind,
+      labels: {
+        main: 'assets/img/label-main.webp', holiday: 'assets/img/label-holiday.webp',
+        mainSmall: 'assets/img/label-small-main.webp', holidaySmall: 'assets/img/label-small-holiday.webp',
+      },
+      label: look.label,
     });
-    b.setHat(state.variant === 'holiday');
-    b.setSticker(state.variant === 'holiday' ? 'holiday' : 'batch');
-    b.setLabel(kind);
-    b.setModel(state.variant === 'dropper' ? 'dropper' : 'woozy');
+    dress(b, lookFor(state.variant));
     bottle = b;
     if (isStill()) b.pause(true);
     host.bottle = b; // handy for poking at it from the console
