@@ -20,7 +20,8 @@
 
   --green: var(--orange);       /* primary: frames, wordmark, display type */
   --cranberry: var(--orange-ink); /* accents and small labels */
-  --deep: var(--orange-ink);    /* body text */
+  --deep: #4a2a18;              /* body text: dark brown, easy to read on tan */
+  --head: #2d1f18;              /* big headlines: warm off-black */
   --gold: var(--tan);           /* highlights on orange fills */
   --snow: var(--tan);           /* paper */
   --cream: var(--tan);
@@ -49,6 +50,7 @@
   --green: #0a9b4b;
   --cranberry: #e0143c;
   --deep: #06301c;
+  --head: var(--green);
   --gold: #ffc21a;
   --snow: #fff8ec;
   --cream: #fff1d6;
@@ -263,6 +265,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .buy__eyebrow { display: flex; justify-content: space-between; font-size: 14px; color: var(--cranberry); }
 .buy__title { margin: 12px 0 6px; line-height: 0; }
+.buy__title .art { --c: var(--head); }
 
 .buy__made { margin: 0 0 12px; font-size: clamp(13px, 1.2vw, 16px); color: var(--green); letter-spacing: .02em; }
 .buy__quote {
@@ -378,7 +381,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   margin: 0;
   font-family: var(--f-block); font-weight: 400; text-transform: uppercase;
   font-size: clamp(48px, 7.6vw, 128px); line-height: .9; letter-spacing: -.02em;
-  color: var(--green);
+  color: var(--head);
 }
 .mega--center { text-align: center; }
 .lede { font-size: clamp(17px, 1.5vw, 21px); line-height: 1.5; max-width: 36ch; margin: 22px 0 0; color: var(--deep); }
@@ -411,12 +414,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(36px, 5vw, 64px); }
 .tl { display: grid; grid-template-columns: 70px 1fr; gap: 6px 20px; align-items: start; }
 .tl__num { font-family: var(--f-block); font-size: 40px; line-height: 1; color: var(--cranberry); }
-.tl h3 { margin: 2px 0 8px; font-family: var(--f-block); font-weight: 400; text-transform: uppercase; font-size: clamp(22px, 2.2vw, 30px); line-height: 1.05; color: var(--green); }
+.tl h3 { margin: 2px 0 8px; font-family: var(--f-block); font-weight: 400; text-transform: uppercase; font-size: clamp(22px, 2.2vw, 30px); line-height: 1.05; color: var(--head); }
 .tl p { margin: 0 0 14px; max-width: 46ch; font-size: 15px; color: var(--deep); }
 .tl--photo { grid-template-columns: 70px minmax(0, 210px) 1fr; }
 .tl--holiday { grid-template-columns: 70px 150px 1fr; }
 .tl__sticker { width: 150px; aspect-ratio: 1; rotate: -10deg; animation: wobble 6s ease-in-out infinite; }
 .tl__shot { position: relative; }
+.tl--pair { grid-template-columns: 70px minmax(0, 340px) 1fr; }
+.tl__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+.tl__pair .polaroid:last-child { margin-top: 28px; }
+.tl__pair .tl__shot .tl__sticker { width: 84px; right: 8px; bottom: -34px; }
 .tl__shot .tl__sticker { position: absolute; width: 96px; right: -38px; bottom: 34px; }
 
 .polaroid {
@@ -535,6 +542,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- responsive ---------- */
 @media (max-width: 1100px) {
   .tl--photo { grid-template-columns: 70px minmax(0, 170px) 1fr; }
+  .tl--pair { grid-template-columns: 70px minmax(0, 300px) 1fr; }
   .contents__grid { grid-template-columns: repeat(2, 1fr); }
   .photos__grid { grid-template-columns: repeat(2, 1fr); }
   .photos__grid .polaroid:nth-child(3n+2) { margin-top: 0; }
@@ -562,9 +570,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .stage__canvas { top: 23%; }
   .stage__frame, .stage__leaves { top: 30%; }
   .stage__leaves { height: 62%; }
-  .tl, .tl--photo, .tl--holiday { grid-template-columns: 44px 1fr; }
+  .tl, .tl--photo, .tl--pair, .tl--holiday { grid-template-columns: 44px 1fr; }
   .tl__num { font-size: 28px; }
   .tl--photo .polaroid { grid-column: 2; max-width: 240px; }
+  .tl__pair { grid-column: 2; max-width: 360px; }
+  .tl__pair .polaroid { max-width: none; grid-column: auto; }
+  .tl__pair .tl__shot .tl__sticker { width: 64px; right: -14px; }
   .tl__shot .tl__sticker { width: 80px; right: -30px; }
   .tl--photo > div:last-child, .tl--holiday > div:last-child { grid-column: 2; }
   .dirk-photos { grid-template-columns: 1fr 1fr; }

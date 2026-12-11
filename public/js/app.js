@@ -8,7 +8,7 @@ const root = document.documentElement;
 
 const state = {
   holiday: root.classList.contains('holiday'),
-  variant: root.classList.contains('holiday') ? 'holiday' : 'batch15',
+  variant: root.classList.contains('holiday') ? 'holiday' : 'batch17',
   qty: 1,
   bag: loadBag(),
 };
@@ -140,7 +140,7 @@ function orderEmailBody(subtotal) {
 
 // ---------- holiday theme ----------
 const TICKER = {
-  default: ['Hot and sweet like Dirk', 'Made in single batches', 'Handcrafted in Portland, Oregon', 'Baby, I like it HOT!', 'All natural ingredients', 'Batch 15 is here'],
+  default: ['Hot and sweet like Dirk', 'Made in single batches', 'Handcrafted in Portland, Oregon', 'Baby, I like it HOT!', 'All natural ingredients', 'Batch 17 is here'],
   holiday: ['Holiday run', 'Limited batch', 'Hats are back', 'Baby, it’s cold outside', 'Hot and sweet like Dirk', 'Handcrafted in Portland, Oregon', 'Baby, I like it HOT!'],
 };
 
@@ -159,7 +159,7 @@ function setHoliday(on, { pickVariant = true } = {}) {
   
   renderTicker();
   snow.toggle(on);
-  if (pickVariant) selectVariant(on ? 'holiday' : 'batch15');
+  if (pickVariant) selectVariant(on ? 'holiday' : 'batch17');
 }
 
 // ---------- holiday speckles (the Christmas-run speckle pattern, falling) ----------
@@ -224,7 +224,7 @@ function reveals() {
 }
 
 // ---------- the bottle (cut-outs of the product renders) ----------
-const SHOT_FOR = { holiday: 'holiday-woozy', batch15: 'main-woozy', dropper: 'main-dropper' };
+const SHOT_FOR = { holiday: 'holiday-woozy', batch17: 'main-woozy', dropper: 'main-dropper' };
 let bottle = null; // the 3D bottle, once it has loaded
 function showShot(variant) {
   const id = SHOT_FOR[variant] || 'main-woozy';
