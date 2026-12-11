@@ -98,7 +98,7 @@ export async function createBottle(container, { labelUrl }) {
   const LABEL_THETA = LABEL_H / 1.012; // square art → arc length == height
   const label = new THREE.Mesh(
     new THREE.CylinderGeometry(1.012, 1.012, LABEL_H, 160, 1, true, -LABEL_THETA / 2, LABEL_THETA),
-    new THREE.MeshPhysicalMaterial({ map: labelTex, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3 })
+    new THREE.MeshPhysicalMaterial({ map: labelTex, alphaTest: 0.5, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3 })
   );
   label.position.y = 0.42 + LABEL_H / 2;
   spin.add(label);
@@ -123,6 +123,18 @@ export async function createBottle(container, { labelUrl }) {
   hat.visible = false;
   spin.add(hat);
 
+  // ---------- Dirk's halo (gold, from the label) ----------
+  const halo = new THREE.Mesh(
+    new THREE.TorusGeometry(0.62, 0.065, 20, 96),
+    new THREE.MeshStandardMaterial({ color: 0xffc21a, emissive: 0xffa800, emissiveIntensity: 0.55, roughness: 0.3, metalness: 0.35 })
+  );
+  halo.rotation.x = Math.PI / 2 - 0.22;
+  halo.rotation.y = -0.1;
+  const HALO_Y = { bare: 9.75, hat: 11.45 };
+  let haloY = HALO_Y.bare;
+  halo.position.y = haloY;
+  root.add(halo); // on root so it doesn't spin with the bottle
+
   // ---------- contact shadow ----------
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(4.2, 4.2),
@@ -138,8 +150,8 @@ export async function createBottle(container, { labelUrl }) {
     const h = container.clientHeight || 1;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // fit ~12.6 units of height (bottle + hat), or the bottle width on very narrow stages
-    const fitH = 12.6;
+    // fit ~13.2 units of height (bottle + hat), or the bottle width on very narrow stages
+    const fitH = 13.2;
     const vFov = THREE.MathUtils.degToRad(camera.fov);
     let dist = fitH / 2 / Math.tan(vFov / 2);
     const minWidth = 3.4;
@@ -234,6 +246,12 @@ export async function createBottle(container, { labelUrl }) {
       hat.position.y = hatY;
       hat.scale.set(1 + squash, 1 - squash, 1 + squash);
     }
+
+    // halo floats above the cap, or above the beanie when it's on
+    const haloTarget = hatWanted ? HALO_Y.hat : HALO_Y.bare;
+    haloY += (haloTarget - haloY) * Math.min(1, dt * 4);
+    halo.position.y = haloY + (reduceMotion ? 0 : Math.sin(t * 1.8) * 0.06);
+    halo.rotation.z = reduceMotion ? 0 : Math.sin(t * 0.9) * 0.08;
 
     renderer.render(scene, camera);
   });

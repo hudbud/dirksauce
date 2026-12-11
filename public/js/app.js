@@ -161,13 +161,14 @@ function setHoliday(on, { pickVariant = true } = {}) {
   root.classList.toggle('holiday', on);
   try { localStorage.setItem('dirks-theme', on ? 'holiday' : 'default'); } catch { /* ignore */ }
   $('[data-theme-toggle]').setAttribute('aria-pressed', String(on));
-  $('meta[name="theme-color"]').content = on ? '#0c6b3a' : '#fff200';
+  
   renderTicker();
   snow.toggle(on);
   if (pickVariant) selectVariant(on ? 'holiday' : 'batch15');
 }
 
-// ---------- snow ----------
+// ---------- holiday speckles (the Christmas-run speckle pattern, falling) ----------
+const SPECKLE = ['#e0143c', '#0a9b4b', '#ffc21a', '#e0143c', '#0a9b4b'];
 const snow = (() => {
   const c = $('[data-snow]');
   const g = c.getContext('2d');
@@ -176,16 +177,18 @@ const snow = (() => {
   function size() {
     dpr = Math.min(devicePixelRatio || 1, 2);
     w = c.width = innerWidth * dpr; h = c.height = innerHeight * dpr;
-    const n = Math.round(Math.min(160, innerWidth / 9));
+    const n = Math.round(Math.min(110, innerWidth / 13));
     flakes = Array.from({ length: n }, () => ({
       x: Math.random() * w, y: Math.random() * h, r: (1 + Math.random() * 2.6) * dpr,
       s: (0.4 + Math.random()) * dpr, d: Math.random() * Math.PI * 2,
+      c: SPECKLE[Math.floor(Math.random() * SPECKLE.length)],
     }));
   }
   function frame() {
     g.clearRect(0, 0, w, h);
-    g.fillStyle = 'rgba(255,255,255,0.9)';
+    g.globalAlpha = 0.8;
     for (const f of flakes) {
+      g.fillStyle = f.c;
       f.y += f.s; f.d += 0.01; f.x += Math.sin(f.d) * 0.4 * dpr;
       if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
       g.beginPath(); g.arc(f.x, f.y, f.r, 0, Math.PI * 2); g.fill();
@@ -232,7 +235,7 @@ async function boot3D() {
     const probe = document.createElement('canvas');
     if (!probe.getContext('webgl2') && !probe.getContext('webgl')) throw new Error('no webgl');
     const { createBottle } = await import('./bottle.js');
-    bottle = await createBottle(host, { labelUrl: 'assets/img/label.webp' });
+    bottle = await createBottle(host, { labelUrl: 'assets/img/label-holiday.webp' });
     host.classList.add('is-3d');
     bottle.setHat(state.variant === 'holiday');
     bottle.setSticker(state.variant === 'holiday' ? 'holiday' : 'batch');

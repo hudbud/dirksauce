@@ -1,6 +1,8 @@
-const RED = '#ff1a0a';
-const YELLOW = '#fff200';
-const PINE = '#0c6b3a';
+// Label palette (Figma "03 · Palettes", Christmas run)
+const CRANBERRY = '#e0143c';
+const GOLD = '#ffc21a';
+const GREEN = '#0a9b4b';
+const SNOW = '#fff8ec';
 
 // Round sticker like the "BATCH DATE" artboard: outlined letters around the rim, date in the middle.
 export async function drawSticker(canvas, kind) {
@@ -8,8 +10,8 @@ export async function drawSticker(canvas, kind) {
   const g = canvas.getContext('2d');
   const S = canvas.width, C = S / 2;
   const holiday = kind === 'holiday';
-  const fill = holiday ? PINE : YELLOW;
-  const ink = holiday ? YELLOW : RED;
+  const fill = holiday ? GREEN : SNOW;
+  const ink = holiday ? GOLD : CRANBERRY;
   g.clearRect(0, 0, S, S);
   g.fillStyle = fill;
   g.beginPath(); g.arc(C, C, C - 4, 0, Math.PI * 2); g.fill();
