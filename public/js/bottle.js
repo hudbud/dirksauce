@@ -25,19 +25,23 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
   rim.position.set(-6, 4, -4);
   scene.add(rim);
 
+  const BASE_Y = -4.0;
+  const CAP_TOP = 7.06; // where the beanie sits (cap top is 7.14)
   const root = new THREE.Group(); // floats / tilts
   const spin = new THREE.Group(); // user + auto rotation
   root.add(spin);
   scene.add(root);
-  root.position.y = -4.9;
+  root.position.y = BASE_Y;
 
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
   // ---------- glass ----------
   const glassProfile = [
-    [0, 0], [0.82, 0], [0.96, 0.04], [1.0, 0.18], [1.0, 4.6],
-    [0.98, 4.85], [0.9, 5.12], [0.72, 5.42], [0.55, 5.72], [0.44, 6.02],
-    [0.405, 6.3], [0.4, 6.6], [0.4, 8.3],
+    // proportions taken from the studio photo of a real 5 oz woozy:
+    // straight body ~4.5 radii, short round shoulder, a stub of neck under the seal
+    [0, 0.06], [0.8, 0], [0.95, 0.03], [1.0, 0.16], [1.0, 4.5],
+    [0.99, 4.7], [0.95, 4.9], [0.86, 5.1], [0.72, 5.3], [0.58, 5.5],
+    [0.49, 5.68], [0.46, 5.85], [0.455, 6.05], [0.455, 7.0],
   ].map(([x, y]) => new THREE.Vector2(x, y));
   const glass = new THREE.Mesh(
     new THREE.LatheGeometry(glassProfile, 96),
@@ -51,12 +55,12 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
 
   // ---------- sauce ----------
   const sauceProfile = [
-    [0, 0.08], [0.9, 0.08], [0.95, 0.2], [0.95, 4.6], [0.93, 4.85],
-    [0.85, 5.1], [0.68, 5.4], [0.51, 5.7], [0.39, 6.0], [0.36, 6.15], [0, 6.15],
+    [0, 0.1], [0.9, 0.1], [0.95, 0.2], [0.95, 4.5], [0.94, 4.7],
+    [0.9, 4.9], [0.81, 5.1], [0.67, 5.3], [0.54, 5.5], [0.45, 5.68], [0.42, 5.78], [0, 5.78],
   ].map(([x, y]) => new THREE.Vector2(x, y));
   const sauce = new THREE.Mesh(
     new THREE.LatheGeometry(sauceProfile, 64),
-    new THREE.MeshPhysicalMaterial({ color: 0x4d1205, roughness: 0.28, clearcoat: 0.6, sheen: 0.5, sheenColor: new THREE.Color(0xa8360f) })
+    new THREE.MeshPhysicalMaterial({ color: 0x6a2410, roughness: 0.5, clearcoat: 0.25, sheen: 0.4, sheenColor: new THREE.Color(0xb4501e) })
   );
   spin.add(sauce);
 
@@ -66,8 +70,8 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
   const flecks = new THREE.InstancedMesh(fleckGeo, fleckMat, 140);
   const m4 = new THREE.Matrix4();
   for (let i = 0; i < 140; i++) {
-    const y = 6.15 + Math.random() * 0.45;
-    const r = Math.random() * 0.34;
+    const y = 5.78 + Math.random() * 0.2;
+    const r = Math.random() * 0.38;
     const a = Math.random() * Math.PI * 2;
     m4.makeTranslation(Math.cos(a) * r, y, Math.sin(a) * r);
     flecks.setMatrixAt(i, m4);
@@ -77,14 +81,15 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
   // ---------- red shrink seal + cap ----------
   const sealTex = makeWrinkleTexture();
   const sealProfile = [
-    [0.401, 6.45], [0.43, 6.5], [0.43, 8.1], [0.445, 8.18], [0.5, 8.22],
-    [0.52, 8.3], [0.52, 8.42], [0.505, 8.46], [0.52, 8.5], [0.52, 9.02],
-    [0.49, 9.08], [0, 9.08],
+    // shrink band over the neck, then the slightly wider cap with a rolled edge
+    [0.456, 5.98], [0.485, 6.03], [0.485, 6.42], [0.5, 6.47], [0.535, 6.5],
+    [0.55, 6.56], [0.55, 6.68], [0.54, 6.71], [0.55, 6.74], [0.55, 7.08],
+    [0.525, 7.14], [0, 7.14],
   ].map(([x, y]) => new THREE.Vector2(x, y));
   const seal = new THREE.Mesh(
     new THREE.LatheGeometry(sealProfile, 96),
     new THREE.MeshPhysicalMaterial({
-      color: 0xe0140c, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.1,
+      color: 0xd8140e, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.25,
       bumpMap: sealTex, bumpScale: 1.2,
     })
   );
@@ -104,7 +109,7 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
   const LABEL_THETA = LABEL_H / 1.012; // square art → arc length == height
   const label = new THREE.Mesh(
     new THREE.CylinderGeometry(1.012, 1.012, LABEL_H, 160, 1, true, -LABEL_THETA / 2, LABEL_THETA),
-    new THREE.MeshPhysicalMaterial({ map: labelTex, alphaTest: 0.5, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3 })
+    new THREE.MeshStandardMaterial({ map: labelTex, alphaTest: 0.5, roughness: 0.62, envMapIntensity: 0.55, toneMapped: false })
   );
   label.position.y = 0.42 + LABEL_H / 2;
   spin.add(label);
@@ -125,7 +130,7 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
 
   // ---------- holiday beanie ----------
   const hat = makeBeanie();
-  hat.position.y = 9.0;
+  hat.position.y = CAP_TOP;
   hat.visible = false;
   spin.add(hat);
 
@@ -136,7 +141,7 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
   );
   halo.rotation.x = Math.PI / 2 - 0.22;
   halo.rotation.y = -0.1;
-  const HALO_Y = { bare: 9.75, hat: 11.45 };
+  const HALO_Y = { bare: CAP_TOP + 0.75, hat: CAP_TOP + 2.45 };
   let haloY = HALO_Y.bare;
   halo.position.y = haloY;
   root.add(halo); // on root so it doesn't spin with the bottle
@@ -157,7 +162,7 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // fit ~13.2 units of height (bottle + hat), or the bottle width on very narrow stages
-    const fitH = 13.2;
+    const fitH = 11.2;
     const vFov = THREE.MathUtils.degToRad(camera.fov);
     let dist = fitH / 2 / Math.tan(vFov / 2);
     const minWidth = 3.4;
@@ -192,13 +197,13 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
   el.addEventListener('pointercancel', end);
 
   // ---------- hat physics ----------
-  let hatWanted = false, hatY = 9.0, hatVy = 0, squash = 0, hatLeaving = false;
+  let hatWanted = false, hatY = CAP_TOP, hatVy = 0, squash = 0, hatLeaving = false;
   function setHat(on) {
     if (on === hatWanted) return;
     hatWanted = on;
     if (on) {
       hat.visible = true; hatLeaving = false;
-      hatY = 9.0 + 7; hatVy = 0;
+      hatY = CAP_TOP + 7; hatVy = 0;
     } else if (hat.visible) {
       hatLeaving = true; hatVy = 9;
     }
@@ -251,18 +256,18 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
     spin.rotation.y = rot;
     if (!reduceMotion) {
       root.rotation.z = Math.sin(t * 0.7) * 0.035;
-      root.position.y = -4.9 + Math.sin(t * 1.1) * 0.08;
+      root.position.y = BASE_Y + Math.sin(t * 1.1) * 0.08;
     }
 
     if (hat.visible) {
       if (hatLeaving) {
         hatVy += 14 * dt; hatY += hatVy * dt;
         hat.rotation.z += dt * 2.5;
-        if (hatY > 22) { hat.visible = false; hatLeaving = false; hat.rotation.z = 0; }
+        if (hatY > 20) { hat.visible = false; hatLeaving = false; hat.rotation.z = 0; }
       } else {
         hatVy -= 38 * dt; hatY += hatVy * dt;
-        if (hatY < 9.0) {
-          hatY = 9.0;
+        if (hatY < CAP_TOP) {
+          hatY = CAP_TOP;
           if (Math.abs(hatVy) > 1.2) { squash = Math.min(0.35, Math.abs(hatVy) * 0.02); hatVy = -hatVy * 0.32; }
           else hatVy = 0;
         }
