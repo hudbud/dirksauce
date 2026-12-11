@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { drawSticker } from './sticker.js';
 
-export async function createBottle(container, { labelUrl }) {
+export async function createBottle(container, { labels, label: startLabel = 'main' }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -91,9 +91,15 @@ export async function createBottle(container, { labelUrl }) {
   spin.add(seal);
 
   // ---------- label ----------
-  const labelTex = await new THREE.TextureLoader().loadAsync(labelUrl);
-  labelTex.colorSpace = THREE.SRGBColorSpace;
-  labelTex.anisotropy = maxAniso;
+  // two skins: the main orange/tan label and the Christmas-run label
+  const texLoader = new THREE.TextureLoader();
+  const texCache = {};
+  const loadLabel = (kind) => (texCache[kind] ||= texLoader.loadAsync(labels[kind]).then((t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = maxAniso;
+    return t;
+  }));
+  const labelTex = await loadLabel(startLabel);
   const LABEL_H = 3.9;
   const LABEL_THETA = LABEL_H / 1.012; // square art → arc length == height
   const label = new THREE.Mesh(
@@ -198,6 +204,26 @@ export async function createBottle(container, { labelUrl }) {
     }
   }
 
+  const HALO = {
+    main: { color: 0xff6a00, emissive: 0xe04e00 },
+    holiday: { color: 0xffc21a, emissive: 0xffa800 },
+  };
+  let labelKind = startLabel;
+  function paintHalo(kind) {
+    halo.material.color.setHex(HALO[kind].color);
+    halo.material.emissive.setHex(HALO[kind].emissive);
+  }
+  paintHalo(startLabel);
+  async function setLabel(kind) {
+    if (kind === labelKind) return;
+    labelKind = kind;
+    const tex = await loadLabel(kind);
+    if (kind !== labelKind) return; // a newer pick won
+    label.material.map = tex;
+    label.material.needsUpdate = true;
+    paintHalo(kind);
+  }
+
   async function setSticker(kind) {
     await drawSticker(stickerCanvas, kind);
     stickerTex.needsUpdate = true;
@@ -256,7 +282,7 @@ export async function createBottle(container, { labelUrl }) {
     renderer.render(scene, camera);
   });
 
-  return { setHat, setSticker, nudge: (v = 6) => { vel += v; idleFor = 0; } };
+  return { setHat, setSticker, setLabel, nudge: (v = 6) => { vel += v; idleFor = 0; } };
 }
 
 // ---------------------------------------------------------------------------

@@ -1,7 +1,9 @@
 /* =========================================================================
-   DIRK'S HOT SAUCE — styled after the Dec 8 "Christmas run" label:
-   cream stock, green script wordmark, cranberry halftone Dirk, gold halo.
-   Holiday mode adds falling speckles + the knit beanie on the bottle.
+   DIRK'S HOT SAUCE — styled after the Dec 8 labels in Figma.
+   Default: the main "Heeler" label, two colors (Blaze orange on Cream tan).
+   .holiday: the "Christmas run" label (green wordmark, cranberry Dirk, gold
+   halo) plus falling speckles and the knit beanie on the bottle.
+   Variable names are roles from the holiday skin; the main skin remaps them.
    ========================================================================= */
 
 @font-face { font-family: "Archivo Black"; src: url("../assets/fonts/archivo-black-latin-400-normal.woff2") format("woff2"); font-display: swap; }
@@ -10,14 +12,24 @@
 @font-face { font-family: "Seaweed Script"; src: url("../assets/fonts/seaweed-script-latin-400-normal.woff2") format("woff2"); font-display: swap; }
 
 :root {
-  /* from the Figma "03 · Palettes" frame, Christmas run */
-  --cranberry: #e0143c;
-  --green: #0a9b4b;
-  --deep: #06301c;
-  --gold: #ffc21a;
-  --snow: #fff8ec;
-  --cream: #fff1d6;
+  /* main label: Blaze #FF6A00 on Cream #FFF1D6 ("03 · Palettes", Heeler core) */
+  --orange: #ff6a00;
+  --tan: #fff1d6;
+  --orange-ink: #b34600;  /* same orange, darkened so small text stays legible on tan */
+
+  --green: var(--orange);       /* primary: frames, wordmark, display type */
+  --cranberry: var(--orange-ink); /* accents and small labels */
+  --deep: var(--orange-ink);    /* body text */
+  --gold: var(--tan);           /* highlights on orange fills */
+  --snow: var(--tan);           /* paper */
+  --cream: var(--tan);
   --ink: #14100e;
+
+  /* label artwork colors */
+  --art: var(--orange);
+  --art-dog: var(--orange);
+  --art-halo: var(--orange);
+  --art-paper: var(--tan);
 
   --bg: var(--snow);
   --fg: var(--green);
@@ -31,6 +43,33 @@
   --frame: 8px;
   --top-h: 68px;
 }
+/* Christmas run label */
+.holiday {
+  --green: #0a9b4b;
+  --cranberry: #e0143c;
+  --deep: #06301c;
+  --gold: #ffc21a;
+  --snow: #fff8ec;
+  --cream: #fff1d6;
+  --art: var(--green);
+  --art-dog: var(--cranberry);
+  --art-halo: var(--gold);
+  --art-paper: var(--snow);
+}
+body { transition: background-color .4s; }
+
+/* label art drawn as masks so it takes the theme's colors */
+.art {
+  display: block; width: 100%; aspect-ratio: var(--ar);
+  background: var(--c, var(--art));
+  -webkit-mask: var(--src) center / contain no-repeat;
+  mask: var(--src) center / contain no-repeat;
+}
+.art--wordmark { --src: url("../assets/brand/wordmark.svg"); --ar: 838.03 / 256.48; }
+.art--outline { --src: url("../assets/brand/wordmark-outline.svg"); --ar: 882.63 / 290.25; --c: var(--art-paper); }
+.art--hotsauce { --src: url("../assets/brand/hotsauce.svg"); --ar: 699.77 / 103.43; }
+.art--leaves-l { --src: url("../assets/brand/leaves-left.svg"); --ar: 135.73 / 714.58; }
+.art--leaves-r { --src: url("../assets/brand/leaves-right.svg"); --ar: 131.7 / 719.2; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--top-h) + 12px); }
@@ -92,7 +131,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border-bottom: var(--border) solid var(--green);
 }
 .top__mark { display: block; width: 120px; }
-.top__mark img { width: 100%; height: auto; }
+
 .top__nav { display: flex; gap: 22px; margin-right: auto; }
 .top__nav a { text-decoration: none; font-size: 14px; color: var(--cranberry); }
 .top__nav a:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
@@ -151,8 +190,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stage__leaves--l { left: calc(14% + var(--frame) / 2); }
 .stage__leaves--r { right: calc(14% + var(--frame) / 2); }
 .stage__mark { position: absolute; left: 6%; right: 6%; top: 3%; }
-.stage__mark-outline { width: 100%; height: auto; }
-.stage__mark-fill { position: absolute; left: 1.9%; top: 5.7%; width: 95%; height: auto; }
+.stage__mark-outline { width: 100%; }
+.stage__mark-fill { position: absolute; left: 1.9%; top: 5.7%; width: 95%; }
 
 .stage__canvas { position: absolute; left: 0; right: 0; top: 17%; bottom: 3%; cursor: grab; }
 .stage__canvas.is-grabbing { cursor: grabbing; }
@@ -176,7 +215,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   position: absolute; right: 4%; bottom: 7%;
   width: clamp(90px, 8.5vw, 124px); aspect-ratio: 1;
   rotate: 12deg;
-  filter: drop-shadow(3px 4px 0 rgba(6, 48, 28, .2));
+  filter: drop-shadow(3px 4px 0 color-mix(in srgb, var(--deep) 22%, transparent));
   animation: wobble 5s ease-in-out infinite;
 }
 .sticker { width: 100%; height: 100%; display: block; }
@@ -200,7 +239,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .buy__eyebrow { display: flex; justify-content: space-between; font-size: 14px; color: var(--cranberry); }
 .buy__title { margin: 12px 0 6px; line-height: 0; }
-.buy__title img { width: 100%; height: auto; }
+
 .buy__made { margin: 0 0 12px; font-size: clamp(13px, 1.2vw, 16px); color: var(--green); letter-spacing: .02em; }
 .buy__quote {
   margin: 0 0 14px; padding: 4px 12px;
@@ -293,7 +332,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   display: flex; flex-wrap: wrap; gap: 6px 14px;
   font-size: 11.5px; color: var(--cranberry);
 }
-.buy__facts li::before { content: "✦ "; color: var(--gold); }
+.buy__facts li::before { content: "✦ "; color: var(--art-halo); }
 
 /* ---------- ticker ---------- */
 .ticker {
@@ -364,7 +403,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .polaroid::before { /* tape */
   content: ""; position: absolute; top: -12px; left: 50%; width: 80px; height: 24px; translate: -50% 0; rotate: -3deg;
-  background: color-mix(in srgb, var(--gold) 75%, white); opacity: .9;
+  background: color-mix(in srgb, var(--art-halo) 60%, white); opacity: .9;
   box-shadow: 0 1px 2px rgba(0,0,0,.15);
 }
 .holiday .polaroid::before { background: repeating-linear-gradient(-45deg, var(--cranberry) 0 8px, var(--snow) 8px 16px); }
@@ -433,7 +472,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- footer ---------- */
 .foot { border-top: var(--border) solid var(--green); padding: 34px var(--pad) 24px; overflow: hidden; }
 .foot__big { max-width: 1100px; margin: 0 auto 26px; }
-.foot__big img { width: 100%; height: auto; }
+
 .foot__row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; color: var(--cranberry); }
 .foot__row p { margin: 0; }
 .foot__quote { font-family: var(--f-script); text-transform: none; letter-spacing: 0; font-size: 24px; color: var(--green); }

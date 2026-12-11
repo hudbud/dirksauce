@@ -1,8 +1,8 @@
-// Label palette (Figma "03 · Palettes", Christmas run)
-const CRANBERRY = '#e0143c';
+// Label palettes (Figma "03 · Palettes"): main label is Blaze on Cream, holiday is the Christmas run
+const BLAZE = '#ff6a00';
+const CREAM = '#fff1d6';
 const GOLD = '#ffc21a';
 const GREEN = '#0a9b4b';
-const SNOW = '#fff8ec';
 
 // Round sticker like the "BATCH DATE" artboard: outlined letters around the rim, date in the middle.
 export async function drawSticker(canvas, kind) {
@@ -10,8 +10,8 @@ export async function drawSticker(canvas, kind) {
   const g = canvas.getContext('2d');
   const S = canvas.width, C = S / 2;
   const holiday = kind === 'holiday';
-  const fill = holiday ? GREEN : SNOW;
-  const ink = holiday ? GOLD : CRANBERRY;
+  const fill = holiday ? GREEN : CREAM;
+  const ink = holiday ? GOLD : BLAZE;
   g.clearRect(0, 0, S, S);
   g.fillStyle = fill;
   g.beginPath(); g.arc(C, C, C - 4, 0, Math.PI * 2); g.fill();

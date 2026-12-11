@@ -5,16 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dirk's Original Hot Sauce: hot and sweet like Dirk. Handcrafted in Portland, Oregon.</title>
   <meta name="description" content="Dirk's Original Hot Sauce, made in single batches in Portland, Oregon to celebrate a Blue Heeler named Dirk. Baby, I like it HOT!">
-  <meta name="theme-color" content="#fff8ec">
+  <meta name="theme-color" content="#fff1d6">
   <meta property="og:title" content="Dirk's Original Hot Sauce">
   <meta property="og:description" content="Hot and sweet like Dirk. Handcrafted in Portland, Oregon.">
-  <meta property="og:image" content="assets/img/label-holiday.webp">
+  <meta property="og:image" content="assets/img/label-main.webp">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/dm-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/archivo-black-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/seaweed-script-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/img/label-holiday.webp" as="image">
-  <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/styles.css">
   <script>
     // Theme before paint: holiday run is on through Dec 31 unless someone turned it off.
     (function () {
@@ -35,7 +34,7 @@
   <div class="holiday-band" aria-hidden="true"></div>
 
   <header class="top">
-    <a class="top__mark" href="#"><img src="assets/brand/wordmark.svg" alt="Dirk’s" width="838" height="256"></a>
+    <a class="top__mark" href="#" aria-label="Dirk’s"><span class="art art--wordmark"></span></a>
     <nav class="top__nav" aria-label="Sections">
       <a href="#shop">Shop</a>
       <a href="#story">Dirk</a>
@@ -57,15 +56,16 @@
       <div class="stage" data-stage>
         <div class="stage__art" aria-hidden="true">
           <div class="stage__frame"></div>
-          <img class="stage__leaves stage__leaves--l" src="assets/brand/leaves-left.svg" alt="">
-          <img class="stage__leaves stage__leaves--r" src="assets/brand/leaves-right.svg" alt="">
+          <span class="art art--leaves-l stage__leaves stage__leaves--l"></span>
+          <span class="art art--leaves-r stage__leaves stage__leaves--r"></span>
           <div class="stage__mark">
-            <img class="stage__mark-outline" src="assets/brand/wordmark-outline.svg" alt="">
-            <img class="stage__mark-fill" src="assets/brand/wordmark.svg" alt="">
+            <span class="art art--outline stage__mark-outline"></span>
+            <span class="art art--wordmark stage__mark-fill"></span>
           </div>
         </div>
         <div class="stage__canvas" data-bottle>
-          <img class="stage__fallback" src="assets/img/label-holiday.webp" alt="The Dirk's Hot Sauce label: a red halftone photo of Dirk with a gold halo inside a green palm-leaf frame.">
+          <img class="stage__fallback only-default" src="assets/img/label-main.webp" alt="The Dirk's Hot Sauce label: an orange halftone photo of Dirk with a halo inside a palm-leaf frame, on tan." loading="lazy">
+          <img class="stage__fallback only-holiday" src="assets/img/label-holiday.webp" alt="The Dirk's Hot Sauce holiday label: a red halftone photo of Dirk with a gold halo inside a green palm-leaf frame." loading="lazy">
         </div>
         <p class="stage__hint" aria-hidden="true"><span>⟲</span> drag to spin</p>
         <div class="stage__sticker" aria-hidden="true" data-hero-sticker></div>
@@ -74,7 +74,7 @@
       <div class="buy">
         <div class="buy__card">
           <div class="buy__eyebrow"><span>Small batch</span><span>All purpose</span></div>
-          <h1 class="buy__title"><img src="assets/brand/hotsauce.svg" alt="Dirk’s Hot Sauce" width="700" height="103"></h1>
+          <h1 class="buy__title"><span class="art art--hotsauce" role="img" aria-label="Dirk’s Hot Sauce"></span></h1>
           <p class="buy__made">Handmade in Portland, Oregon</p>
           <p class="buy__quote">
             <span class="only-default">“Baby, I like it HOT!!!”</span>
@@ -151,19 +151,19 @@
       <div class="dirk-photos">
         <figure class="tribute reveal">
           <svg viewBox="150 10 905 1050" role="img" aria-labelledby="tribute-title">
-            <title id="tribute-title">Dirk, 2002 to 2019: a red halftone portrait with a gold halo inside a green palm-leaf frame, from the label.</title>
-            <image href="assets/brand/leaves-left.svg" x="255.75" y="217.94" width="135.73" height="714.58"/>
-            <image href="assets/brand/leaves-right.svg" x="823.75" y="214.03" width="131.7" height="719.2"/>
-            <path d="M259.86 228.87V927.58H950.12V228.87" fill="none" stroke="#0A9B4B" stroke-width="10.555"/>
-            <image href="assets/brand/wordmark-outline.svg" x="163.8" y="22" width="882.63" height="290.25"/>
-            <rect x="240.86" y="193" width="119.27" height="62.27" fill="#FFF8EC"/>
-            <image href="assets/brand/wordmark.svg" x="180.7" y="38.9" width="838.03" height="256.48"/>
-            <image href="assets/brand/union.svg" x="372.35" y="225.7" width="247.18" height="289.53"/>
-            <image href="assets/brand/dirk-halftone.webp" x="418" y="236.2" width="420" height="689"/>
-            <image href="assets/brand/halo-outer.svg" x="463.6" y="251" width="228.6" height="73.88" transform="rotate(-5.5 577.9 287.94)"/>
-            <image href="assets/brand/halo-inner.svg" x="486.27" y="260.87" width="195.26" height="52.77" transform="rotate(-5.5 583.9 287.26)"/>
-            <text x="745.37" y="886" font-family="Seaweed Script, cursive" font-size="33.77" fill="#0A9B4B">2002 - 2019</text>
-            <image href="assets/brand/hotsauce.svg" x="254.6" y="945.5" width="699.77" height="103.43"/>
+            <title id="tribute-title">Dirk, 2002 to 2019: a halftone portrait with a halo inside a palm-leaf frame, from the label.</title>
+            <mask id="tm1" mask-type="alpha"><image href="assets/brand/leaves-left.svg" x="255.75" y="217.94" width="135.73" height="714.58"/></mask><rect x="255.75" y="217.94" width="135.73" height="714.58" mask="url(#tm1)" style="fill:var(--art)"/>
+            <mask id="tm2" mask-type="alpha"><image href="assets/brand/leaves-right.svg" x="823.75" y="214.03" width="131.7" height="719.2"/></mask><rect x="823.75" y="214.03" width="131.7" height="719.2" mask="url(#tm2)" style="fill:var(--art)"/>
+            <path d="M259.86 228.87V927.58H950.12V228.87" fill="none" style="stroke:var(--art)" stroke-width="10.555"/>
+            <mask id="tm3" mask-type="alpha"><image href="assets/brand/wordmark-outline.svg" x="163.8" y="22" width="882.63" height="290.25"/></mask><rect x="163.8" y="22" width="882.63" height="290.25" mask="url(#tm3)" style="fill:var(--art-paper)"/>
+            <rect x="240.86" y="193" width="119.27" height="62.27" style="fill:var(--art-paper)"/>
+            <mask id="tm4" mask-type="alpha"><image href="assets/brand/wordmark.svg" x="180.7" y="38.9" width="838.03" height="256.48"/></mask><rect x="180.7" y="38.9" width="838.03" height="256.48" mask="url(#tm4)" style="fill:var(--art)"/>
+            <mask id="tm5" mask-type="alpha"><image href="assets/brand/union.svg" x="372.35" y="225.7" width="247.18" height="289.53"/></mask><rect x="372.35" y="225.7" width="247.18" height="289.53" mask="url(#tm5)" style="fill:var(--art-paper)"/>
+            <mask id="tm6" mask-type="alpha"><image href="assets/brand/dirk-halftone.webp" x="418" y="236.2" width="420" height="689"/></mask><rect x="418" y="236.2" width="420" height="689" mask="url(#tm6)" style="fill:var(--art-dog)"/>
+            <mask id="tm7" mask-type="alpha"><image href="assets/brand/halo-outer.svg" x="463.6" y="251" width="228.6" height="73.88"/></mask><rect x="463.6" y="251" width="228.6" height="73.88" transform="rotate(-5.5 577.9 287.94)" mask="url(#tm7)" style="fill:var(--art-paper)"/>
+            <mask id="tm8" mask-type="alpha"><image href="assets/brand/halo-inner.svg" x="486.27" y="260.87" width="195.26" height="52.77"/></mask><rect x="486.27" y="260.87" width="195.26" height="52.77" transform="rotate(-5.5 583.9 287.26)" mask="url(#tm8)" style="fill:var(--art-halo)"/>
+            <text x="745.37" y="886" font-family="Seaweed Script, cursive" font-size="33.77" style="fill:var(--art)">2002 - 2019</text>
+            <mask id="tm9" mask-type="alpha"><image href="assets/brand/hotsauce.svg" x="254.6" y="945.5" width="699.77" height="103.43"/></mask><rect x="254.6" y="945.5" width="699.77" height="103.43" mask="url(#tm9)" style="fill:var(--art)"/>
           </svg>
         </figure>
         <figure class="polaroid polaroid--tilt-l reveal"><img src="assets/photos/dirk-puppy.jpg" alt="Dirk as a young Blue Heeler, ears up, with a bone in his mouth." loading="lazy"><figcaption>Young Dirk. Already trouble.</figcaption></figure>
@@ -306,7 +306,7 @@
   </main>
 
   <footer class="foot">
-    <div class="foot__big" aria-hidden="true"><img src="assets/brand/wordmark.svg" alt="" width="838" height="256"></div>
+    <div class="foot__big" aria-hidden="true"><span class="art art--wordmark"></span></div>
     <div class="foot__row">
       <p class="foot__made">Hot and sweet like Dirk</p>
       <p class="foot__quote">“Baby, I like it HOT!!!”</p>

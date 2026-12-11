@@ -56,6 +56,7 @@ function selectVariant(id) {
   if (bottle) {
     bottle.setHat(id === 'holiday');
     bottle.setSticker(id === 'holiday' ? 'holiday' : 'batch');
+    bottle.setLabel(id === 'holiday' ? 'holiday' : 'main');
     bottle.nudge(5);
   }
 }
@@ -235,7 +236,10 @@ async function boot3D() {
     const probe = document.createElement('canvas');
     if (!probe.getContext('webgl2') && !probe.getContext('webgl')) throw new Error('no webgl');
     const { createBottle } = await import('./bottle.js');
-    bottle = await createBottle(host, { labelUrl: 'assets/img/label-holiday.webp' });
+    bottle = await createBottle(host, {
+      labels: { main: 'assets/img/label-main.webp', holiday: 'assets/img/label-holiday.webp' },
+      label: state.variant === 'holiday' ? 'holiday' : 'main',
+    });
     host.classList.add('is-3d');
     bottle.setHat(state.variant === 'holiday');
     bottle.setSticker(state.variant === 'holiday' ? 'holiday' : 'batch');
