@@ -12,5 +12,9 @@
     { "pattern": "www.dirksauce.com", "custom_domain": true }
   ],
   "preview_urls": false,
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // orders saved when someone clicks "Email my order" (see migrations/)
+  "d1_databases": [
+    { "binding": "ORDERS", "database_name": "dirks-orders", "database_id": "a0e27295-78e8-4e47-8390-7bf76a259d3d", "migrations_dir": "migrations" }
+  ]
 }

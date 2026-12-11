@@ -21,6 +21,33 @@ function loadBag() {
 function saveBag() {
   try { localStorage.setItem('dirks-order', JSON.stringify(state.bag)); } catch { /* private mode */ }
 }
+// one reference per order attempt, so clicking "Email my order" twice saves one row
+function orderRef() {
+  let ref = null;
+  try { ref = localStorage.getItem('dirks-order-ref'); } catch { /* ignore */ }
+  if (!ref) {
+    ref = crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    try { localStorage.setItem('dirks-order-ref', ref); } catch { /* ignore */ }
+  }
+  return ref;
+}
+function who() {
+  const val = (k) => ($(`[data-who="${k}"]`)?.value || '').trim();
+  return { name: val('name'), contact: val('contact') };
+}
+// save the order to our little database as the email opens, in case it never gets sent
+function recordOrder() {
+  if (!state.bag.length) return;
+  const payload = JSON.stringify({
+    ref: orderRef(), holiday: state.holiday, ...who(),
+    items: state.bag.map((l) => ({ variant: l.variant, qty: l.qty })),
+  });
+  try {
+    const blob = new Blob([payload], { type: 'application/json' });
+    if (navigator.sendBeacon && navigator.sendBeacon('/api/order', blob)) return;
+  } catch { /* fall through */ }
+  fetch('/api/order', { method: 'POST', body: payload, headers: { 'content-type': 'application/json' }, keepalive: true }).catch(() => {});
+}
 
 // ---------- options UI ----------
 // in holiday mode every bottle wears the limited 2026 holiday label
@@ -105,6 +132,7 @@ function renderBag(bump = false) {
   } else {
     btn.removeAttribute('href');
     btn.setAttribute('aria-disabled', 'true');
+    try { localStorage.removeItem('dirks-order-ref'); } catch { /* ignore */ } // empty bag: next order is a new one
   }
   if (bump) {
     const bag = $('[data-bag]');
@@ -132,9 +160,9 @@ function orderEmailBody(subtotal) {
     '',
     `Subtotal: ${money(subtotal)} (before shipping)`,
     '',
-    'Name:',
+    `Name: ${who().name}`,
     'Shipping address:',
-    'Phone (optional):',
+    `Email or phone: ${who().contact}`,
     '',
     'Thanks!',
   ].join('\n');
@@ -329,6 +357,8 @@ function init() {
     renderAddPrice();
   }));
   $('[data-add]').addEventListener('click', addToBag);
+  $('[data-email-order]').addEventListener('click', recordOrder);
+  $$('[data-who]').forEach((i) => i.addEventListener('input', () => renderBag()));
   $$('[data-order-email]').forEach((a) => { a.href = `mailto:${STORE.orderEmail}`; a.textContent = STORE.orderEmail; });
   $$('[data-vote]').forEach((a) => { a.href = mailto(`Vote: Dirk's ${a.dataset.vote} design`); });
   $('[data-theme-toggle]').addEventListener('click', () => setHoliday(!state.holiday));
