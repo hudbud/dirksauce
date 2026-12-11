@@ -117,12 +117,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 
 /* ---------- candy band (holiday) ---------- */
-.holiday-band {
-  height: 0;
+/* drawn along the top of the header so it sticks with it */
+.holiday .top::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px;
   background: repeating-linear-gradient(-45deg, var(--cranberry) 0 14px, var(--snow) 14px 28px, var(--green) 28px 42px, var(--snow) 42px 56px);
-  transition: height .4s ease;
 }
-.holiday .holiday-band { height: 10px; }
+.holiday .top { padding-top: 8px; }
 
 /* ---------- header ---------- */
 .top {
@@ -133,6 +133,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: var(--snow);
   border-bottom: var(--border) solid var(--green);
 }
+/* iPhone Safari draws the page under the status bar: keep that strip paper-colored, not scrolling content */
+.top::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 200px; background: var(--snow); }
 .top__mark { display: block; width: 120px; }
 
 .top__nav { display: flex; gap: 22px; margin-right: auto; }
@@ -588,6 +590,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .contents__grid li { min-height: 140px; }
   .photos__grid { gap: 18px; }
   .photos__grid .polaroid:nth-child(even) { margin-top: 24px; }
+  /* sauce options: name and blurb get the full width, price sits underneath */
+  .variant { grid-template-columns: auto 1fr; row-gap: 4px; padding: 12px; }
+  .variant__swatch { grid-row: span 2; }
+  .variant__text strong { font-size: 17px; }
+  .variant__price { grid-column: 2; text-align: left; font-size: 12px; }
+  /* timeline photos: keep tall ones from filling the screen */
+  .tl--photo .polaroid { width: fit-content; }
+  .tl--photo .polaroid img { width: auto; max-width: 100%; max-height: 250px; }
+  .tl__pair .polaroid img { max-height: 220px; }
+  .stage__sticker { width: 86px; }
   .btn--add { font-size: 16px; padding: 14px 12px; gap: 8px; }
   .btn--add span { font-size: 14px; }
   .qty button { width: 34px; }

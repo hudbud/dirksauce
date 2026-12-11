@@ -371,8 +371,12 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
     if (!dragging) {
       idleFor += dt;
       vel *= Math.pow(0.04, dt); // inertia
-      const auto = reduceMotion ? 0 : 0.28 * Math.min(1, idleFor / 1.5);
-      rot += (vel + auto) * dt;
+      rot += vel * dt;
+      if (idleFor > 0.8) { // settle back to the front, swaying a little
+        const home = Math.round(rot / (Math.PI * 2)) * Math.PI * 2;
+        const target = home + (reduceMotion ? 0 : 0.42 * Math.sin(t * 0.5));
+        rot += (target - rot) * Math.min(1, dt * 1.6) * Math.min(1, (idleFor - 0.8) / 1.2);
+      }
     }
     const wantH = viewFor(), wantW = layout.width;
     if (Math.abs(wantH - viewH) > 0.002 || Math.abs(wantW - viewW) > 0.002) {
