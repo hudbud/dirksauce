@@ -15,12 +15,15 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/api/order') return saveOrder(request, env);
     if (url.pathname === '/api/checkout') return checkout(request, env);
+    if (url.pathname === '/api/pay') return pay(request, env);
 
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
     }
     const { pathname } = url;
-    const path = pathname.endsWith('/') ? pathname + 'index.html' : pathname;
+    let path = pathname.endsWith('/') ? pathname + 'index.html' : pathname;
+    // Apple Pay domain verification file (Square dashboard > Apple Pay), stored with a .txt name
+    if (path === '/.well-known/apple-developer-merchantid-domain-association') path += '.txt';
     const file = FILES[path];
     if (!file) {
       return new Response('Not found. The sauce is at /', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
@@ -140,7 +143,13 @@ const cents = (dollars) => ({ amount: Math.round(dollars * 100), currency: STORE
 
 async function checkout(request, env) {
   // GET: does the site have Square set up? (the page asks this to pick its order button)
-  if (request.method === 'GET') return json(200, { square: !!env.SQUARE_ACCESS_TOKEN });
+  if (request.method === 'GET') {
+    if (!env.SQUARE_ACCESS_TOKEN) return json(200, { square: false });
+    // public IDs for Square's Web Payments SDK (on-site card form + Apple Pay)
+    let locationId = null;
+    if (env.SQUARE_APP_ID) { try { locationId = await squareLocation(env); } catch (err) { console.error(err); } }
+    return json(200, { square: true, appId: env.SQUARE_APP_ID || null, locationId, env: env.SQUARE_ENV || 'production' });
+  }
   if (!env.SQUARE_ACCESS_TOKEN) return reply(503, 'Square not set up');
   const saved = await recordOrder(request, env);
   if (saved instanceof Response) return saved;
@@ -176,5 +185,91 @@ async function checkout(request, env) {
   } catch (err) {
     console.error(err);
     return reply(502, 'Checkout is having a moment');
+  }
+}
+
+// ---------- on-site payment (Square Web Payments SDK token -> order + payment) ----------
+const field = (v, max) => clean(v, max) || undefined;
+const SQUARE_DECLINES = {
+  CARD_DECLINED: 'Your card was declined. Try another card.',
+  CVV_FAILURE: 'The security code didn’t match. Check it and try again.',
+  ADDRESS_VERIFICATION_FAILURE: 'The ZIP code didn’t match your card. Check it and try again.',
+  INVALID_EXPIRATION: 'The expiration date looks off. Check it and try again.',
+  INSUFFICIENT_FUNDS: 'Your card was declined for insufficient funds.',
+  GENERIC_DECLINE: 'Your card was declined. Try another card.',
+  INVALID_CARD: 'That card number didn’t work. Check it and try again.',
+  CARD_NOT_SUPPORTED: 'That card isn’t supported. Try another card.',
+};
+
+async function pay(request, env) {
+  if (request.method !== 'POST') return reply(405, 'POST only');
+  if (!env.SQUARE_ACCESS_TOKEN) return json(503, { error: 'Payments aren’t set up yet.' });
+  // read once, then hand the same body to recordOrder
+  const text = await request.text();
+  let body;
+  try { body = JSON.parse(text); } catch { return json(400, { error: 'Bad request' }); }
+  const sourceId = clean(body.sourceId, 400);
+  const s = body.shipping || {};
+  const ship = {
+    name: field(s.name, 100), email: field(s.email, 150), phone: field(s.phone, 30),
+    address1: field(s.address1, 120), address2: field(s.address2, 120),
+    city: field(s.city, 60), state: field(s.state, 30), zip: field(s.zip, 12), country: (field(s.country, 2) || 'US').toUpperCase(),
+  };
+  if (!sourceId) return json(400, { error: 'Missing payment' });
+  if (!ship.name || !ship.address1 || !ship.city || !ship.state || !ship.zip) return json(400, { error: 'Please fill in your shipping address.' });
+
+  const saved = await recordOrder(new Request(request.url, {
+    method: 'POST', headers: request.headers,
+    body: JSON.stringify({ ...body, name: ship.name, contact: ship.email || ship.phone }),
+  }), env);
+  if (saved instanceof Response) return json(saved.status, { error: 'Couldn’t save the order. Please try again.' });
+  const { lines, ref, holiday, subtotal } = saved;
+  const shipCost = STORE.shipping?.freeOver && subtotal >= STORE.shipping.freeOver ? 0 : (STORE.shipping?.flat || 0);
+
+  const address = {
+    address_line_1: ship.address1, address_line_2: ship.address2, locality: ship.city,
+    administrative_district_level_1: ship.state, postal_code: ship.zip, country: ship.country,
+  };
+  try {
+    const location_id = await squareLocation(env);
+    const { order } = await square(env, '/v2/orders', {
+      idempotency_key: crypto.randomUUID(),
+      order: {
+        location_id,
+        reference_id: ref || undefined,
+        source: { name: 'dirksauce.com' },
+        line_items: lines.map((l) => ({
+          name: holiday && l.variant !== 'holiday' ? `${l.name} (holiday label)` : l.name,
+          quantity: String(l.qty),
+          base_price_money: cents(l.price),
+        })),
+        ...(shipCost ? { service_charges: [{ name: 'Shipping', amount_money: cents(shipCost), calculation_phase: 'SUBTOTAL_PHASE', taxable: false }] } : {}),
+        fulfillments: [{
+          type: 'SHIPMENT', state: 'PROPOSED',
+          shipment_details: { recipient: { display_name: ship.name, email_address: ship.email, phone_number: ship.phone, address } },
+        }],
+      },
+    });
+    const { payment } = await square(env, '/v2/payments', {
+      idempotency_key: crypto.randomUUID(),
+      source_id: sourceId,
+      verification_token: field(body.verificationToken, 400),
+      amount_money: order.total_money,
+      order_id: order.id,
+      location_id,
+      autocomplete: true,
+      reference_id: ref || undefined,
+      buyer_email_address: ship.email,
+      shipping_address: address,
+      note: 'dirksauce.com',
+    });
+    if (ref && env.ORDERS) {
+      await env.ORDERS.prepare('UPDATE orders SET square_order_id = ?, paid = 1 WHERE ref = ?').bind(order.id, ref).run();
+    }
+    return json(200, { ok: true, receipt: payment.receipt_url || null });
+  } catch (err) {
+    console.error(err);
+    const code = /"code":"([A-Z_]+)"/.exec(err.message)?.[1];
+    return json(402, { error: SQUARE_DECLINES[code] || 'Payment didn’t go through. Please try again, or use Square’s checkout page.' });
   }
 }

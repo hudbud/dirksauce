@@ -133,6 +133,11 @@
               <label>Email or phone <input type="text" name="contact" autocomplete="email" maxlength="150" data-who="contact"></label>
               <small>Optional. If your email doesn’t go through, we’ll reach out.</small>
             </div>
+            <div class="express" data-express>
+              <button type="button" class="applepay" data-applepay aria-label="Buy with Apple Pay" lang="en"></button>
+              <div class="gpay" data-gpay-express></div>
+              <span class="express__or">or</span>
+            </div>
             <a class="btn btn--checkout" data-email-order aria-disabled="true">Email my order →</a>
             <p class="bag__how" data-email-only>
               We take orders by email for now. The button opens your email with your order filled in.
@@ -347,6 +352,50 @@
 
   <canvas class="snow" data-snow aria-hidden="true"></canvas>
 
+  <dialog class="pay" data-pay aria-labelledby="pay-title">
+    <button type="button" class="pay__close" data-pay-close aria-label="Close">×</button>
+    <div class="pay__body">
+      <p class="pay__kicker">Dirk’s Hot Sauce</p>
+      <h2 class="pay__title" id="pay-title">Checkout</h2>
+      <ul class="pay__lines" data-pay-lines></ul>
+      <dl class="pay__sum">
+        <div><dt>Shipping</dt><dd data-pay-ship></dd></div>
+        <div class="pay__total"><dt>Total</dt><dd data-pay-total></dd></div>
+      </dl>
+      <button type="button" class="applepay applepay--wide" data-applepay aria-label="Pay with Apple Pay" lang="en"></button>
+      <p class="pay__or"><span>or pay by card</span></p>
+      <form class="pay__form" data-pay-form>
+        <fieldset>
+          <legend>Ship to</legend>
+          <label class="span2">Name <input name="name" autocomplete="name" required maxlength="100"></label>
+          <label>Email <input name="email" type="email" autocomplete="email" required maxlength="150"></label>
+          <label>Phone <input name="phone" type="tel" placeholder="Optional" autocomplete="tel" maxlength="30"></label>
+          <label class="span2">Address <input name="address1" autocomplete="address-line1" required maxlength="120"></label>
+          <label class="span2">Apt, suite <input name="address2" placeholder="Optional" autocomplete="address-line2" maxlength="120"></label>
+          <label>City <input name="city" autocomplete="address-level2" required maxlength="60"></label>
+          <div class="pay__row">
+            <label>State <input name="state" autocomplete="address-level1" required maxlength="2" placeholder="OR"></label>
+            <label>ZIP <input name="zip" autocomplete="postal-code" required inputmode="numeric" maxlength="10"></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Card</legend>
+          <div class="pay__card" data-card></div>
+        </fieldset>
+        <p class="pay__status" data-pay-status role="alert" hidden></p>
+        <button class="btn btn--checkout pay__btn" type="submit" data-pay-btn>Pay</button>
+        <p class="pay__fine">Payments are processed securely by Square. We never see your card number.
+          Trouble? <a href="#" data-pay-hosted>Use Square’s checkout page</a>.</p>
+      </form>
+    </div>
+    <div class="pay__done">
+      <p class="pay__kicker">Order in</p>
+      <h2 class="pay__title">Thank you!</h2>
+      <p>Your sauce is on the way soon. A receipt is headed to your email.</p>
+      <p><a data-pay-receipt target="_blank" rel="noopener" hidden>View receipt</a></p>
+      <button type="button" class="btn" data-pay-close-done>Back to the sauce</button>
+    </div>
+  </dialog>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

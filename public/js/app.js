@@ -1,5 +1,6 @@
 import { drawSticker } from './sticker.js';
 import { STORE } from './catalog.js';
+import { initPay } from './pay.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -134,6 +135,7 @@ function renderBag(bump = false) {
     btn.setAttribute('aria-disabled', 'true');
     try { localStorage.removeItem('dirks-order-ref'); } catch { /* ignore */ } // empty bag: next order is a new one
   }
+  pay?.update();
   if (bump) {
     const bag = $('[data-bag]');
     bag.classList.remove('is-bumped'); void bag.offsetWidth; bag.classList.add('is-bumped');
@@ -146,10 +148,16 @@ function renderBag(bump = false) {
 // When the Worker has Square set up, the order button makes a Square payment link and goes there.
 // If that fails for any reason, the button falls back to opening the order email.
 let squareOn = false;
+let pay = null; // on-site checkout panel + Apple Pay (pay.js), when Square's SDK is set up
 async function squareCheckout(e) {
   if (!squareOn || !state.bag.length) return recordOrder();
   e.preventDefault();
-  const btn = e.currentTarget;
+  if (pay) { pay.open(); return; }
+  return hostedCheckout();
+}
+// Square's own checkout page (also the fallback if the on-site panel can't load)
+async function hostedCheckout() {
+  const btn = $('[data-email-order]');
   if (btn.classList.contains('is-busy')) return;
   btn.classList.add('is-busy');
   btn.textContent = 'Opening checkout…';
@@ -171,13 +179,32 @@ async function squareCheckout(e) {
   }
 }
 async function setupCheckout() {
+  let config;
   try {
     const res = await fetch('/api/checkout', { cache: 'no-store' });
-    if (!res.ok || !(await res.json()).square) return;
+    config = res.ok && await res.json();
+    if (!config?.square) return;
   } catch { return; }
   squareOn = true;
   document.documentElement.classList.add('checkout');
   $('[data-email-order]').textContent = 'Check out →';
+  pay = await initPay(config, {
+    bag: () => state.bag,
+    holiday: () => state.holiday,
+    ref: orderRef,
+    lines: () => state.bag.map((l) => {
+      const v = STORE.variants[l.variant];
+      const label = state.holiday && l.variant !== 'holiday' ? `${v.name} (holiday label)` : v.name;
+      return { name: label, qty: l.qty, total: lineTotal(l) };
+    }),
+    paid: () => {
+      state.bag = []; saveBag();
+      try { localStorage.removeItem('dirks-order-ref'); } catch { /* ignore */ }
+      renderBag();
+    },
+    fallback: hostedCheckout,
+  }).catch(() => null);
+  if (pay) document.documentElement.classList.add('pay-onsite');
 }
 // back from a paid Square checkout: empty the bag and say thanks
 function handlePaid() {
