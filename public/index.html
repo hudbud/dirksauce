@@ -17,7 +17,6 @@
   <script type="importmap">
     { "imports": { "three": "./assets/vendor/three/three.module.js" } }
   </script>
-  <link rel="modulepreload" href="assets/vendor/three/three.module.js">
   <script>
     // Theme before paint: holiday run is on through Dec 31 unless someone turned it off.
     (function () {
@@ -26,6 +25,14 @@
       var d = new Date();
       var inSeason = d.getMonth() === 11 || (d.getMonth() === 10 && d.getDate() >= 20);
       if (saved === 'holiday' || (saved === null && inSeason)) document.documentElement.classList.add('holiday');
+      // Reduce motion: the still photo instead of the 3D bottle. On by default for reduced-motion
+      // settings, data saver and slow connections; the switch in the footer remembers a choice.
+      var motion = null;
+      try { motion = localStorage.getItem('dirks-motion'); } catch (e) {}
+      var c = navigator.connection || {};
+      var slow = c.saveData || ['slow-2g', '2g', '3g'].indexOf(c.effectiveType) >= 0;
+      var prefers = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (motion === 'reduced' || (motion === null && (prefers || slow))) document.documentElement.classList.add('still');
     })();
   </script>
 </head>
@@ -311,6 +318,10 @@
     <div class="foot__row">
       <p class="foot__made">Hot and sweet like Dirk</p>
       <p class="foot__quote">“Baby, I like it HOT!!!”</p>
+      <button class="theme-toggle motion-toggle" type="button" aria-pressed="false" data-motion-toggle>
+        <span class="theme-toggle__knob" aria-hidden="true"></span>
+        <span>Reduce motion</span>
+      </button>
       <a class="foot__top" href="#shop">Back to the sauce ↑</a>
     </div>
     <p class="foot__fine">© <span data-year></span> Dirk’s Sauce, LLC · Portland, Oregon · <a data-order-email href="mailto:dirk@dirksauce.com">dirk@dirksauce.com</a> · <a href="https://instagram.com/dirkssauce" rel="noopener" target="_blank">@dirkssauce</a></p>

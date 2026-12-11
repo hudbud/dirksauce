@@ -519,6 +519,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes wobble { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
 @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
 
+/* "Reduce motion" (footer switch, or picked for you on slow connections): the still photo, nothing moving */
+.motion-toggle .theme-toggle__knob::after { content: ""; }
+.still .stage__canvas > canvas { display: none !important; }
+.still .stage__canvas.is-3d .shot.is-on { opacity: 1 !important; }
+.still *, .still *::before, .still *::after { animation: none !important; }
+.still .shot__float { transform: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
   .reveal { opacity: 1; transform: none; }

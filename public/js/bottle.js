@@ -305,7 +305,7 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
   let visible = true;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(container);
 
-  renderer.setAnimationLoop(() => {
+  const loop = () => {
     timer.update();
     const dt = Math.min(timer.getDelta(), 0.05);
     const t = timer.getElapsed();
@@ -354,11 +354,13 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
     halo.rotation.z = reduceMotion ? 0 : Math.sin(t * 0.9) * 0.08;
 
     renderer.render(scene, camera);
-  });
+  };
+  renderer.setAnimationLoop(loop);
 
   return {
     setHat, setSticker, setLabel, setModel,
     nudge: (v = 6) => { vel += v; idleFor = 0; },
+    pause(on) { renderer.setAnimationLoop(on ? null : loop); if (!on) timer.update(); },
     pose(r = 0) { rot = r; vel = 0; idleFor = -1e9; }, // hold still at an angle (used by screenshots)
   };
 }

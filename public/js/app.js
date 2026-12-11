@@ -193,7 +193,7 @@ const snow = (() => {
   addEventListener('resize', () => { if (on) size(); });
   return {
     toggle(v) {
-      on = v && !reduce;
+      on = v && !reduce && !isStill();
       cancelAnimationFrame(raf);
       c.hidden = !on;
       if (on) { size(); frame(); } else g.clearRect(0, 0, w, h);
@@ -252,6 +252,7 @@ function tiltBottle() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const stage = $('[data-stage]');
   stage.addEventListener('pointermove', (e) => {
+    if (isStill()) return;
     const r = stage.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
     stage.style.setProperty('--ry', `${(x * 16).toFixed(2)}deg`);
@@ -260,8 +261,23 @@ function tiltBottle() {
   stage.addEventListener('pointerleave', () => { stage.style.removeProperty('--ry'); stage.style.removeProperty('--rx'); });
 }
 
+// "Reduce motion": the still photo instead of the 3D bottle, no falling speckles
+function isStill() { return document.documentElement.classList.contains('still'); }
+function setStill(on) {
+  document.documentElement.classList.toggle('still', on);
+  try { localStorage.setItem('dirks-motion', on ? 'reduced' : 'full'); } catch { /* private mode */ }
+  $$('[data-motion-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(on)));
+  snow.toggle(state.holiday);
+  if (on) bottle?.pause(true);
+  else if (bottle) bottle.pause(false);
+  else boot3D();
+}
+
 // the real 3D bottle takes over from the photo once it's ready; the photo stays if WebGL can't run
+let booting = false;
 async function boot3D() {
+  if (bottle || booting || isStill()) return;
+  booting = true;
   const host = $('[data-bottle]');
   try {
     const probe = document.createElement('canvas');
@@ -277,10 +293,13 @@ async function boot3D() {
     b.setLabel(kind);
     b.setModel(state.variant === 'dropper' ? 'dropper' : 'woozy');
     bottle = b;
+    if (isStill()) b.pause(true);
     host.bottle = b; // handy for poking at it from the console
     requestAnimationFrame(() => host.classList.add('is-3d'));
   } catch (err) {
     console.warn('3D bottle unavailable, showing the photo instead.', err);
+  } finally {
+    booting = false;
   }
 }
 
@@ -300,6 +319,10 @@ function init() {
   $$('[data-order-email]').forEach((a) => { a.href = `mailto:${STORE.orderEmail}`; a.textContent = STORE.orderEmail; });
   $$('[data-vote]').forEach((a) => { a.href = mailto(`Vote: Dirk's ${a.dataset.vote} design`); });
   $('[data-theme-toggle]').addEventListener('click', () => setHoliday(!state.holiday));
+  $$('[data-motion-toggle]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(isStill()));
+    b.addEventListener('click', () => setStill(!isStill()));
+  });
   $('[data-scroll-bag]').addEventListener('click', () => $('#bag').scrollIntoView({ behavior: 'smooth', block: 'center' }));
   $$('[data-pick-holiday]').forEach((a) => a.addEventListener('click', () => {
     if (!state.holiday) setHoliday(true); else selectVariant('holiday');
