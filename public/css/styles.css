@@ -12,6 +12,7 @@
 @font-face { font-family: "Seaweed Script"; src: url("../assets/fonts/seaweed-script-latin-400-normal.woff2") format("woff2"); font-display: swap; }
 
 :root {
+  --wrap: 1240px;
   /* main label: Blaze #FF6A00 on Cream #FFF1D6 ("03 · Palettes", Heeler core) */
   --orange: #ff6a00;
   --tan: #fff1d6;
@@ -204,6 +205,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
   pointer-events: none;
 }
 .shot.is-on { opacity: 1; transform: none; }
+.stage__canvas > canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; opacity: 0; transition: opacity .5s ease; cursor: grab; touch-action: pan-y; }
+.stage__canvas.is-3d > canvas { opacity: 1; }
+.stage__canvas.is-3d .shot { opacity: 0 !important; transition: opacity .4s ease; }
+.stage__canvas.is-grabbing > canvas { cursor: grabbing; }
 .shot::after { /* contact shadow on the "counter" */
   content: ""; position: absolute; left: -22%; right: -30%; bottom: -1.2cqh; height: 4cqh; z-index: -1;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--deep) 42%, transparent), transparent);
@@ -383,7 +388,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   display: grid;
   grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
   gap: clamp(30px, 5vw, 80px);
-  padding: clamp(60px, 9vw, 130px) var(--pad);
+  padding: clamp(60px, 9vw, 130px) max(var(--pad), calc((100% - var(--wrap)) / 2));
   border-bottom: var(--border) solid var(--green);
 }
 .story__intro { position: sticky; top: calc(var(--top-h) + 30px); align-self: start; }
@@ -393,13 +398,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .dirk-photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(16px, 2.4vw, 32px); align-items: start; }
 .tribute { grid-column: 1 / -1; margin: 0 0 12px; }
 .tribute svg { width: 100%; height: auto; display: block; overflow: visible; }
-.dirk-photos .polaroid img { aspect-ratio: 1; }
 
 /* ---------- batches ---------- */
 .batches {
   display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
   gap: clamp(30px, 5vw, 80px);
-  padding: clamp(60px, 9vw, 130px) var(--pad);
+  padding: clamp(60px, 9vw, 130px) max(var(--pad), calc((100% - var(--wrap)) / 2));
   border-bottom: var(--border) solid var(--green);
 }
 .batches__head { position: sticky; top: calc(var(--top-h) + 30px); align-self: start; }
@@ -428,7 +432,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   box-shadow: 0 1px 2px rgba(0,0,0,.15);
 }
 .holiday .polaroid::before { background: repeating-linear-gradient(-45deg, var(--cranberry) 0 8px, var(--snow) 8px 16px); }
-.polaroid img { aspect-ratio: 3 / 4; object-fit: cover; width: 100%; }
+.polaroid img { width: 100%; height: auto; }
 .polaroid figcaption { font-family: var(--f-script); font-size: 20px; margin-top: 8px; line-height: 1.15; color: var(--green); }
 .polaroid--tilt-l { rotate: -3deg; }
 .polaroid--tilt-r { rotate: 2.5deg; }

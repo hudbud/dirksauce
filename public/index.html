@@ -14,6 +14,10 @@
   <link rel="preload" href="assets/fonts/archivo-black-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/seaweed-script-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/styles.css">
+  <script type="importmap">
+    { "imports": { "three": "./assets/vendor/three/three.module.js" } }
+  </script>
+  <link rel="modulepreload" href="assets/vendor/three/three.module.js">
   <script>
     // Theme before paint: holiday run is on through Dec 31 unless someone turned it off.
     (function () {
@@ -169,7 +173,7 @@
             <mask id="tm9" mask-type="alpha"><image href="assets/brand/hotsauce.svg" x="254.6" y="945.5" width="699.77" height="103.43"/></mask><rect x="254.6" y="945.5" width="699.77" height="103.43" mask="url(#tm9)" style="fill:var(--art)"/>
           </svg>
         </figure>
-        <figure class="polaroid polaroid--tilt-r reveal"><img src="assets/photos/dirk-2002.webp" alt="Dirk as a Blue Heeler puppy with a blue collar, sitting on the carpet, November 2002." loading="lazy"><figcaption>November 23, 2002. Day one.</figcaption></figure>
+        <figure class="polaroid polaroid--tilt-r reveal"><img src="assets/photos/dirk-2002.webp" alt="Dirk as a Blue Heeler puppy with a blue collar, sitting on the carpet, November 2002." loading="lazy"><figcaption>November 23, 2002.</figcaption></figure>
         <figure class="polaroid polaroid--tilt-l reveal"><img src="assets/photos/dirk-puppy.webp" alt="Dirk as a young Blue Heeler, ears up, with a bone in his mouth." loading="lazy"><figcaption>Young Dirk. Already trouble.</figcaption></figure>
         <figure class="polaroid polaroid--tilt-r reveal"><img src="assets/photos/dirk-stick.webp" alt="Dirk on a beach holding a big stick in his mouth." loading="lazy"><figcaption>Would do anything he was asked.</figcaption></figure>
         <figure class="polaroid polaroid--tilt-l reveal"><img src="assets/photos/dirk-car.webp" alt="Dirk, older and grinning, in the back of a car next to a black lab puppy." loading="lazy"><figcaption>Showing the new pup the ropes.</figcaption></figure>
@@ -241,25 +245,14 @@
         </li>
         <li class="tl tl--photo reveal">
           <span class="tl__num">06</span>
-          <figure class="polaroid polaroid--tilt-r">
-            <img src="assets/photos/mockup-main.webp" alt="The new tan and orange label on a 5 oz bottle and a 2 oz dropper." loading="lazy">
-            <figcaption>Tan and orange. Dirk front and center.</figcaption>
-          </figure>
-          <div>
-            <h3>The Dirk label</h3>
-            <p>Dirk himself on the bottle: a halftone portrait with his halo, inside a palm-leaf frame. Same label on the 5 oz bottle and the 2 oz dropper.</p>
-          </div>
-        </li>
-        <li class="tl tl--photo reveal">
-          <span class="tl__num">07</span>
-          <figure class="polaroid polaroid--tilt-l tl__shot">
-            <img src="assets/photos/mockup-holiday.webp" alt="Holiday Run bottles in the green and red label, both sizes wearing little felt Santa hats." loading="lazy">
+          <figure class="polaroid polaroid--tilt-r tl__shot">
+            <img src="assets/photos/mockup-holiday.webp" alt="Holiday Run bottles in the new Dirk label, both sizes wearing little felt Santa hats." loading="lazy">
             <figcaption>Hats on.</figcaption>
             <div class="tl__sticker" data-story-sticker aria-hidden="true"></div>
           </figure>
           <div>
             <h3>The Holiday Run</h3>
-            <p>A special limited holiday batch, and the hats are back. When it’s gone, it’s gone.</p>
+            <p>Dirk himself on the label, halo and all, and the hats are back. A special limited holiday batch: when it’s gone, it’s gone.</p>
             <a class="btn btn--small" href="#shop" data-pick-holiday>Order the holiday run</a>
           </div>
         </li>
@@ -276,19 +269,6 @@
         <li class="reveal contents__attitude"><span class="contents__n">4</span><strong>Attitude</strong><em>the dog</em></li>
       </ul>
       <p class="contents__use reveal">Put it on eggs. Tacos. Pizza. Noodles. Popcorn. Your enemies’ ambitions. <b>All purpose</b> means all purpose.</p>
-    </section>
-
-    <!-- ================= PHOTOS ================= -->
-    <section class="photos" id="photos" aria-labelledby="photos-title">
-      <h2 class="mega reveal" id="photos-title">In the wild</h2>
-      <div class="photos__grid">
-        <figure class="polaroid polaroid--tilt-l reveal"><img src="assets/photos/in-hand.webp" alt="A hand holding a bottle of Dirk's in a kitchen, a black lab in the background." loading="lazy"><figcaption>Quality control. Supervised.</figcaption></figure>
-        <figure class="polaroid polaroid--tilt-r reveal"><img src="assets/photos/kitchen-counter.webp" alt="A bottle of Dirk's on a white counter next to a big mixing bowl." loading="lazy"><figcaption>Party fuel.</figcaption></figure>
-        <figure class="polaroid polaroid--tilt-l reveal"><img src="assets/photos/og-black-label-hats.webp" alt="Black-label bottles of Dirk's wearing tiny holiday hats." loading="lazy"><figcaption>Hats: a tradition.</figcaption></figure>
-        <figure class="polaroid polaroid--tilt-r reveal"><img src="assets/photos/studio-1.webp" alt="A bottle of Dirk's Hot Sauce on a white background." loading="lazy"><figcaption>Portrait mode.</figcaption></figure>
-        <figure class="polaroid polaroid--tilt-l reveal"><img src="assets/photos/bottling-day.webp" alt="A whole batch on the kitchen counter: rows of 5 oz bottles with wine-red seals and 2 oz droppers." loading="lazy"><figcaption>Bottling day. One batch.</figcaption></figure>
-        <figure class="polaroid polaroid--tilt-r reveal"><img src="assets/photos/bottling-rows.webp" alt="Rows of freshly filled Dirk's bottles and droppers by the window, waiting for labels." loading="lazy"><figcaption>Waiting on labels.</figcaption></figure>
-      </div>
     </section>
 
     <!-- ================= MERCH ================= -->

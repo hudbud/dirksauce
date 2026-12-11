@@ -225,8 +225,16 @@ function reveals() {
 
 // ---------- the bottle (cut-outs of the product renders) ----------
 const SHOT_FOR = { holiday: 'holiday-woozy', batch15: 'main-woozy', dropper: 'main-dropper' };
+let bottle = null; // the 3D bottle, once it has loaded
 function showShot(variant) {
   const id = SHOT_FOR[variant] || 'main-woozy';
+  if (bottle) {
+    bottle.setHat(variant === 'holiday');
+    bottle.setSticker(variant === 'holiday' ? 'holiday' : 'batch');
+    bottle.setLabel(variant === 'holiday' ? 'holiday' : 'main');
+    bottle.setModel(variant === 'dropper' ? 'dropper' : 'woozy');
+    bottle.nudge(5);
+  }
   $$('[data-shot]').forEach((el) => {
     const on = el.dataset.shot === id;
     if (on) el.querySelector('img').loading = 'eager';
@@ -234,6 +242,7 @@ function showShot(variant) {
   });
 }
 function bumpShot() {
+  bottle?.nudge(9);
   const el = $('[data-shot].is-on');
   if (!el) return;
   el.classList.remove('is-bump'); void el.offsetWidth; el.classList.add('is-bump');
@@ -249,6 +258,30 @@ function tiltBottle() {
     stage.style.setProperty('--rx', `${(-y * 6).toFixed(2)}deg`);
   });
   stage.addEventListener('pointerleave', () => { stage.style.removeProperty('--ry'); stage.style.removeProperty('--rx'); });
+}
+
+// the real 3D bottle takes over from the photo once it's ready; the photo stays if WebGL can't run
+async function boot3D() {
+  const host = $('[data-bottle]');
+  try {
+    const probe = document.createElement('canvas');
+    if (!probe.getContext('webgl2') && !probe.getContext('webgl')) throw new Error('no webgl');
+    const { createBottle } = await import('./bottle.js');
+    const kind = state.variant === 'holiday' ? 'holiday' : 'main';
+    const b = await createBottle(host, {
+      labels: { main: 'assets/img/label-main.webp', holiday: 'assets/img/label-holiday.webp' },
+      label: kind,
+    });
+    b.setHat(state.variant === 'holiday');
+    b.setSticker(state.variant === 'holiday' ? 'holiday' : 'batch');
+    b.setLabel(kind);
+    b.setModel(state.variant === 'dropper' ? 'dropper' : 'woozy');
+    bottle = b;
+    host.bottle = b; // handy for poking at it from the console
+    requestAnimationFrame(() => host.classList.add('is-3d'));
+  } catch (err) {
+    console.warn('3D bottle unavailable, showing the photo instead.', err);
+  }
 }
 
 // ---------- wire up ----------
@@ -277,6 +310,7 @@ function init() {
   paintDomStickers();
   showShot(state.variant);
   tiltBottle();
+  boot3D();
 }
 
 init();
