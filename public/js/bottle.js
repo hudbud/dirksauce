@@ -47,7 +47,7 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
   });
   const fleckMat = new THREE.MeshBasicMaterial({ color: 0x4a1606 });
   const sealMat = new THREE.MeshPhysicalMaterial({
-    color: 0xd8140e, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.25,
+    color: 0x7c1020, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3, // wine-red capsule, like the real batches
     bumpMap: makeWrinkleTexture(), bumpScale: 1.2,
   });
 
@@ -98,6 +98,12 @@ export async function createBottle(container, { labels, label: startLabel = 'mai
     [0.545, 4.86], [0.565, 4.92], [0.545, 5.05], [0.515, 5.3], [0.51, 5.75],
     [0.53, 5.8], [0.55, 5.86], [0.55, 6.48], [0.52, 6.55], [0, 6.55],
   ]), 96), sealMat));
+  // the capsule's metallic top disk
+  const disk = new THREE.Mesh(new THREE.CircleGeometry(0.5, 48),
+    new THREE.MeshStandardMaterial({ color: 0xc9966c, metalness: 0.7, roughness: 0.32 }));
+  disk.rotation.x = -Math.PI / 2;
+  disk.position.y = 6.553;
+  woozy.add(disk);
   addLabel(woozy, 1.012, 3.0, 0.38); // the 3" × 3" big-bottle label
 
   // batch sticker on the back of the woozy
