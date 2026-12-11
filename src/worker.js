@@ -1,7 +1,7 @@
 // Dirk's Hot Sauce on Cloudflare Workers: serves the site in public/
 // (bundled in at build time by scripts/build.mjs). Orders are taken by email,
 // so there's no server-side checkout.
-import { FILES } from './site.generated.js';
+import { BUILD, FILES } from './site.generated.js';
 
 export default {
   async fetch(request) {
@@ -14,14 +14,21 @@ export default {
     if (!file) {
       return new Response('Not found. The sauce is at /', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }
-    const cache = path.startsWith('/assets/') ? 'public, max-age=604800' : path.endsWith('.html') ? 'public, max-age=300' : 'public, max-age=3600';
-    return new Response(request.method === 'HEAD' ? null : file.body, {
-      headers: {
-        'content-type': file.type,
-        'cache-control': cache,
-        'x-content-type-options': 'nosniff',
-        'referrer-policy': 'strict-origin-when-cross-origin',
-      },
-    });
+    // Images and fonts get new file names when they change, so they can sit in the cache.
+    // The page, CSS and JS keep their names, so browsers revalidate them on every visit
+    // (a cheap 304 when nothing changed) and a deploy shows up straight away.
+    const immutable = path.startsWith('/assets/');
+    const etag = `"${BUILD}"`;
+    const headers = {
+      'content-type': file.type,
+      'cache-control': immutable ? 'public, max-age=604800' : 'no-cache',
+      'x-content-type-options': 'nosniff',
+      'referrer-policy': 'strict-origin-when-cross-origin',
+    };
+    if (!immutable) {
+      headers.etag = etag;
+      if (request.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers });
+    }
+    return new Response(request.method === 'HEAD' ? null : file.body, { headers });
   },
 };
