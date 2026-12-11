@@ -253,7 +253,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   transform: scaleY(1.12); transform-origin: top left; margin-bottom: calc(6px + .1em);
 }
 .buy__quote {
-  margin: 0 0 18px;
+  margin: 0 0 8px;
   font-family: var(--f-cond); font-size: clamp(22px, 2vw, 28px); line-height: 1.05;
   font-style: italic; transform: skewX(-6deg);
 }
@@ -265,11 +265,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
   font-weight: 600; text-transform: uppercase; letter-spacing: .1em; font-size: 13px;
 }
 
-.variants { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.variants { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .variant {
   position: relative;
-  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px;
-  text-align: left;
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 12px;
+  text-align: left; width: 100%;
   background: transparent; color: var(--card-ink);
   border: var(--border) solid var(--card-ink);
   padding: 10px 12px;
@@ -278,15 +278,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .variant:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--card-ink); }
 .variant[aria-checked="true"] { background: var(--card-ink); color: var(--card); }
 .variant__swatch {
-  grid-row: span 2; align-self: center;
   width: 30px; height: 30px; border-radius: 50%;
   background: var(--yellow); border: 3px solid var(--red);
 }
 .variant--holiday .variant__swatch { background: var(--pine); border-color: var(--yellow); box-shadow: 0 0 0 2px var(--red); }
 .variant__text { display: flex; flex-direction: column; line-height: 1.1; }
 .variant__text strong { font-family: var(--f-cond); font-weight: 400; font-size: 22px; text-transform: uppercase; letter-spacing: .01em; }
-.variant__text small { font-size: 13px; opacity: .85; }
-.variant__price { grid-column: 2; font-weight: 600; font-size: 15px; margin-top: 2px; }
+.variant__text small { font-size: 14px; opacity: .85; }
+.variant--dropper .variant__swatch { width: 22px; height: 22px; margin: 4px; }
+.variant__price { font-weight: 600; font-size: 15px; text-align: right; white-space: nowrap; }
 .variant__badge {
   position: absolute; top: -11px; right: 8px;
   background: var(--pine); color: var(--yellow);
@@ -294,18 +294,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
   padding: 2px 8px; rotate: 3deg;
 }
 
-.packs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.pack {
-  display: flex; flex-direction: column; align-items: center; gap: 0;
-  background: transparent; color: var(--card-ink);
-  border: 2px solid var(--card-ink);
-  padding: 8px 6px; line-height: 1.15;
-}
-.pack strong { font-weight: 600; text-transform: uppercase; letter-spacing: .04em; font-size: 15px; }
-.pack span { font-size: 15px; }
-.pack em { font-style: normal; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--pine); }
-.pack[aria-checked="true"] { background: var(--card-ink); color: var(--card); }
-.pack[aria-checked="true"] em { color: var(--card); }
 
 .buy__row { display: flex; gap: 10px; margin: 18px 0 16px; }
 .qty {
@@ -331,7 +319,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn--add { flex: 1; white-space: nowrap; }
 .btn--add span { font-family: var(--f-text); font-weight: 600; font-size: 20px; }
 .holiday .btn--add { background: var(--pine); border-color: var(--pine); color: var(--yellow); }
-.btn--checkout { width: 100%; margin-top: 12px; background: var(--card-ink); border-color: var(--card-ink); color: var(--card); }
+.btn--checkout { width: 100%; margin-top: 12px; background: var(--card-ink); border-color: var(--card-ink); color: var(--card); cursor: pointer; }
+.btn[aria-disabled="true"] { background: transparent; color: var(--card-ink); border-style: dashed; opacity: .55; cursor: not-allowed; pointer-events: none; }
+.bag__how { font-size: 14px; line-height: 1.4; margin: 10px 0 0; }
+.bag__how a { font-weight: 600; }
+.buy__sub { margin: 0 0 16px; font-size: 17px; line-height: 1.35; max-width: 40ch; }
 .btn--small { font-size: 20px; padding: 10px 16px; }
 
 .bag {
@@ -341,7 +333,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bag.is-bumped { animation: bump .5s cubic-bezier(.3, 1.8, .5, 1); }
 .bag__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .bag__head h2 { margin: 0; font-family: var(--f-cond); font-weight: 400; text-transform: uppercase; font-size: 26px; }
-.bag__ship { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--pine); }
 .bag__items { list-style: none; margin: 8px 0 0; padding: 0; max-height: 180px; overflow: auto; }
 .bag__empty { margin: 2px 0 0; font-size: 15px; opacity: .85; }
 .line {
@@ -404,6 +395,44 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border-bottom: var(--border) solid var(--ink);
 }
 .story__intro { position: sticky; top: calc(var(--top-h) + 30px); align-self: start; }
+.story__years { margin: 10px 0 0; font-family: var(--f-cond); font-size: clamp(26px, 2.6vw, 38px); letter-spacing: .04em; }
+.story__p { font-size: clamp(17px, 1.4vw, 20px); max-width: 40ch; margin: 14px 0 0; }
+.dirk-photos { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 40px); align-items: start; }
+.dirk-photos .polaroid:first-child { grid-column: span 2; width: 70%; justify-self: center; }
+.dirk-photos .polaroid img { aspect-ratio: 1; }
+
+/* ---------- batches ---------- */
+.batches {
+  display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: clamp(30px, 5vw, 80px);
+  padding: clamp(60px, 9vw, 130px) var(--pad);
+  border-bottom: var(--border) solid var(--ink);
+}
+.batches__head { position: sticky; top: calc(var(--top-h) + 30px); align-self: start; }
+
+/* ---------- merch ---------- */
+.merch { padding: clamp(60px, 9vw, 130px) var(--pad); border-top: var(--border) solid var(--ink); }
+.merch__grid { list-style: none; margin: clamp(30px, 4vw, 50px) 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.merch__card { position: relative; border: var(--border) dashed var(--ink); padding: 26px 24px 22px; }
+.merch__card h3 { margin: 0 0 8px; font-family: var(--f-cond); font-weight: 400; text-transform: uppercase; font-size: clamp(28px, 2.8vw, 40px); line-height: 1; max-width: 80%; }
+.merch__card p { margin: 0 0 14px; max-width: 44ch; }
+.merch__price { position: absolute; top: 18px; right: 20px; font-family: var(--f-wide); font-size: 28px; }
+.merch__vote { font-weight: 600; text-transform: uppercase; letter-spacing: .06em; font-size: 14px; text-underline-offset: 4px; }
+
+/* ---------- contact ---------- */
+.contact {
+  display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(30px, 5vw, 80px); align-items: end;
+  padding: clamp(60px, 9vw, 130px) var(--pad);
+  background: var(--red); color: var(--yellow);
+}
+.holiday .contact { color: var(--cream); }
+.contact__body p { margin: 0 0 14px; font-size: 19px; }
+.contact .mega { font-size: clamp(54px, 7.4vw, 124px); }
+.contact__body .lede { margin: 0 0 18px; }
+.contact__email { font-family: var(--f-wide); font-size: clamp(22px, 2.3vw, 34px) !important; line-height: 1.1; overflow-wrap: anywhere; }
+.contact__email a { text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.contact__fine { font-size: 15px !important; opacity: .9; }
+.foot__fine a { color: inherit; }
 
 .timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(36px, 5vw, 64px); }
 .tl {
@@ -488,18 +517,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- snow ---------- */
 .snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 40; }
 
-/* ---------- modal ---------- */
-.modal {
-  border: var(--border) solid var(--red); background: var(--yellow); color: var(--red);
-  box-shadow: 10px 10px 0 var(--red); padding: 26px; max-width: 420px; width: calc(100% - 32px);
-}
-.modal::backdrop { background: rgba(60, 10, 0, .45); }
-.modal__title { margin: 0 0 10px; font-family: var(--f-cond); font-weight: 400; text-transform: uppercase; font-size: 44px; line-height: 1; }
-.modal__list { padding-left: 18px; margin: 0 0 8px; }
-.modal__list b { float: right; }
-.modal__total { display: flex; justify-content: space-between; font-weight: 600; text-transform: uppercase; border-top: 2px solid; padding-top: 8px; }
-.modal__note { font-size: 15px; }
-.modal .btn { width: 100%; background: var(--red); color: var(--yellow); }
 
 /* ---------- motion ---------- */
 .reveal { opacity: 0; transform: translateY(30px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .8, .2, 1); }
@@ -534,8 +551,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .buy { border-left: 0; }
   .stage__type { font-size: clamp(110px, 34vw, 240px); }
   .stage__canvas { left: 22%; }
-  .story { grid-template-columns: 1fr; }
-  .story__intro { position: static; }
+  .story, .batches, .contact { grid-template-columns: 1fr; }
+  .story__intro, .batches__head { position: static; }
+  .merch__grid { grid-template-columns: 1fr; }
   .top__nav { display: none; }
   .theme-toggle { margin-left: auto; }
 }

@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dirk's Hotsauce — Small batch. All purpose. Handmade in Portland, Oregon.</title>
-  <meta name="description" content="Dirk's small batch, all purpose hotsauce. Handmade in Portland, Oregon. Baby, I like it HOT!">
+  <title>Dirk's Original Hot Sauce: hot and sweet like Dirk. Handcrafted in Portland, Oregon.</title>
+  <meta name="description" content="Dirk's Original Hot Sauce, made in single batches in Portland, Oregon to celebrate a Blue Heeler named Dirk. Baby, I like it HOT!">
   <meta name="theme-color" content="#fff200">
-  <meta property="og:title" content="Dirk's Hotsauce">
-  <meta property="og:description" content="Small batch. All purpose. Handmade in Portland, Oregon.">
+  <meta property="og:title" content="Dirk's Original Hot Sauce">
+  <meta property="og:description" content="Hot and sweet like Dirk. Handcrafted in Portland, Oregon.">
   <meta property="og:image" content="assets/img/label.webp">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -37,15 +37,16 @@
     <a class="top__mark" href="#" aria-label="Dirk's home">DiRK’S</a>
     <nav class="top__nav" aria-label="Sections">
       <a href="#shop">Shop</a>
-      <a href="#story">Story</a>
-      <a href="#photos">Photos</a>
+      <a href="#story">Dirk</a>
+      <a href="#batches">Batches</a>
+      <a href="#contact">Contact</a>
     </nav>
     <button class="theme-toggle" type="button" aria-pressed="false" data-theme-toggle>
       <span class="theme-toggle__knob" aria-hidden="true"></span>
       <span class="theme-toggle__label">Holiday run</span>
     </button>
-    <button class="bag-pill" type="button" data-scroll-bag aria-label="View bag">
-      Bag <span class="bag-pill__count" data-bag-count>0</span>
+    <button class="bag-pill" type="button" data-scroll-bag aria-label="View your order">
+      Order <span class="bag-pill__count" data-bag-count>0</span>
     </button>
   </header>
 
@@ -73,14 +74,11 @@
             <span class="only-holiday">“baby, it’s cold outside. I like it <b>HOT!</b>”</span>
           </p>
 
-          <fieldset class="opt">
-            <legend>Bottle</legend>
-            <div class="variants" data-variants></div>
-          </fieldset>
+          <p class="buy__sub">Hot and sweet like Dirk. Handcrafted in Portland, Oregon, made in single batches.</p>
 
           <fieldset class="opt">
-            <legend>How many</legend>
-            <div class="packs" data-packs></div>
+            <legend>Pick your sauce</legend>
+            <div class="variants" data-variants></div>
           </fieldset>
 
           <div class="buy__row">
@@ -90,27 +88,31 @@
               <button type="button" data-qty="1" aria-label="More">+</button>
             </div>
             <button class="btn btn--add" type="button" data-add>
-              Add to bag <span data-add-price>$12</span>
+              Add to order <span data-add-price>$12</span>
             </button>
           </div>
 
           <div class="bag" id="bag" data-bag aria-live="polite">
             <div class="bag__head">
-              <h2>Your bag</h2>
-              <span class="bag__ship" data-ship-note></span>
+              <h2>Your order</h2>
             </div>
             <ul class="bag__items" data-bag-items></ul>
-            <p class="bag__empty" data-bag-empty>Nothing in here yet. Dirk is disappointed.</p>
+            <p class="bag__empty" data-bag-empty>Nothing here yet. Pick a sauce above.</p>
             <div class="bag__total">
               <span>Subtotal</span><strong data-subtotal>$0</strong>
             </div>
-            <button class="btn btn--checkout" type="button" data-checkout disabled>Checkout →</button>
+            <a class="btn btn--checkout" data-email-order aria-disabled="true">Email my order →</a>
+            <p class="bag__how">
+              We take orders by email for now. The button opens your email with your order filled in.
+              Add your name and shipping address, hit send, and we’ll write back to confirm shipping and payment.
+              No email app? Write to <a data-order-email href="mailto:dirk@dirksauce.com">dirk@dirksauce.com</a>.
+            </p>
           </div>
 
           <ul class="buy__facts">
-            <li>5 fl oz (148 mL)</li>
-            <li>Vinegar · red pepper · spices · attitude</li>
-            <li>Handmade in Portland, OR</li>
+            <li>All natural ingredients</li>
+            <li>Hand filled &amp; labeled by batch</li>
+            <li>Not happy? Full refund</li>
           </ul>
         </div>
       </div>
@@ -125,50 +127,97 @@
     <section class="story" id="story">
       <div class="story__intro reveal">
         <p class="kicker">The story</p>
-        <h2 class="mega">Steam out<br>the ears.</h2>
+        <h2 class="mega">Meet<br>Dirk.</h2>
+        <p class="story__years">2002–2019</p>
         <p class="lede">
-          Dirk’s is hotsauce the way it ought to be: made in a Portland kitchen, a few bottles at a time,
-          by people who put it on everything. Vinegar, red pepper, spices, and a frankly unreasonable amount of attitude.
+          Dirk’s was created to celebrate a dog named Dirk. He was hot, spicy and loyal like only a Blue Heeler can be.
+        </p>
+        <p class="story__p">
+          He helped us raise 6 children, hunted, fished, hiked and would do anything he was asked.
+          He became a celebrity for his character but also his hot edge.
+        </p>
+        <p class="story__p">
+          He lived to 18 and we miss him today but celebrate him in every bottle of Dirk’s!
         </p>
       </div>
 
+      <div class="dirk-photos">
+        <figure class="polaroid polaroid--tilt-l reveal"><img src="assets/photos/dirk-puppy.jpg" alt="Dirk as a young Blue Heeler, ears up, with a bone in his mouth." loading="lazy"><figcaption>Young Dirk. Already trouble.</figcaption></figure>
+        <figure class="polaroid polaroid--tilt-r reveal"><img src="assets/photos/dirk-stick.jpg" alt="Dirk on a beach holding a big stick in his mouth." loading="lazy"><figcaption>Would do anything he was asked.</figcaption></figure>
+        <figure class="polaroid polaroid--tilt-l reveal"><img src="assets/photos/dirk-car.jpg" alt="Dirk, older and grinning, in the back of a car next to a black lab puppy." loading="lazy"><figcaption>Showing the new pup the ropes.</figcaption></figure>
+      </div>
+    </section>
+
+    <!-- ================= BATCHES ================= -->
+    <section class="batches" id="batches" aria-labelledby="batches-title">
+      <div class="batches__head reveal">
+        <p class="kicker">Batch by batch</p>
+        <h2 class="mega" id="batches-title">Every bottle,<br>by hand.</h2>
+        <p class="lede">Each bottle is carefully hand filled and labeled by batch. Here’s how we got here.</p>
+      </div>
       <ol class="timeline">
-        <li class="tl reveal">
+        <li class="tl tl--photo reveal">
           <span class="tl__num">01</span>
+          <figure class="polaroid polaroid--tilt-l">
+            <img src="assets/photos/black-label.jpg" alt="Dirk's Original Hot Sauce in the black label." loading="lazy">
+            <figcaption>The original black label.</figcaption>
+          </figure>
           <div>
-            <h3>The kitchen</h3>
-            <p>It started the way all good sauce does: a pot, a pile of red peppers, and friends who kept asking for “more of that stuff.” Every batch still gets cooked, bottled and dated by hand.</p>
+            <h3>Dirk’s Original</h3>
+            <p>Dirk’s Original Hot Sauce in the classic 5 oz shaker bottle with a shrink-wrap sleeve.</p>
           </div>
         </li>
         <li class="tl tl--photo reveal">
           <span class="tl__num">02</span>
-          <figure class="polaroid polaroid--tilt-l">
-            <img src="assets/photos/og-black-label-hats.jpg" alt="Two bottles with the original black Dirk's label, wearing a tiny Santa hat and a tiny knit beanie on a windowsill." loading="lazy">
-            <figcaption>The OG black label. First winter, first hats.</figcaption>
+          <figure class="polaroid polaroid--tilt-r">
+            <img src="assets/photos/orange-dog-dropper.jpg" alt="A 2 oz dropper bottle of Dirk's with an etched Orange Dog label." loading="lazy">
+            <figcaption>Batch 12. Pocket size!</figcaption>
           </figure>
           <div>
-            <h3>The black label</h3>
-            <p>The first bottles wore black. Same dog, same steam, same sauce, and the first time Dirk’s ever got dressed up for the holidays.</p>
+            <h3>Pocket size</h3>
+            <p>Same Original Dirk’s recipe in a 2 oz dropper, small enough for your car, purse, or travel bag. Now you can have Dirk’s with you everywhere you go.</p>
           </div>
         </li>
         <li class="tl tl--photo reveal">
           <span class="tl__num">03</span>
-          <figure class="polaroid polaroid--tilt-r">
-            <img src="assets/photos/studio-2.jpg" alt="A bottle of Dirk's Hotsauce with the yellow and red label." loading="lazy">
-            <figcaption>Yellow. Red. Loud.</figcaption>
+          <figure class="polaroid polaroid--tilt-l">
+            <img src="assets/photos/new-label.jpg" alt="Close-up of the yellow and red Dirk's label." loading="lazy">
+            <figcaption>Batch 14 · 5/7/2024</figcaption>
           </figure>
           <div>
-            <h3>Going yellow</h3>
-            <p>Then the label got loud: highlighter yellow, fire-truck red, and the dog front and center, tongue out, steam blasting out of both ears. You’ll know the face. You’ll make it.</p>
+            <h3>The new label</h3>
+            <p>Batch 14 came out in the new yellow label: the dog front and center, tongue out, steam blasting out of both ears.</p>
+          </div>
+        </li>
+        <li class="tl tl--photo reveal">
+          <span class="tl__num">04</span>
+          <figure class="polaroid polaroid--tilt-r">
+            <img src="assets/photos/holiday-2024.jpg" alt="Three bottles of Dirk's wearing tiny Santa hats and a knit beanie." loading="lazy">
+            <figcaption>Holiday Edition · 11/30/2024</figcaption>
+          </figure>
+          <div>
+            <h3>Holiday Edition</h3>
+            <p>The first Holiday Edition of Dirk’s Original Hot Sauce. The hats came out.</p>
+          </div>
+        </li>
+        <li class="tl tl--photo reveal">
+          <span class="tl__num">05</span>
+          <figure class="polaroid polaroid--tilt-l">
+            <img src="assets/photos/batch15-4oz.jpg" alt="A 4 oz bottle of Dirk's Batch 15." loading="lazy">
+            <figcaption>Batch 15 · 2/14/25</figcaption>
+          </figure>
+          <div>
+            <h3>Batch 15</h3>
+            <p>The first modification of the Dirk’s original since we started. All the same great flavor but more refined and maybe a little more “Dirk.” We also tweaked the recipe so there’s no separation in the bottle. Don’t worry, all natural ingredients!</p>
           </div>
         </li>
         <li class="tl tl--holiday reveal">
-          <span class="tl__num">04</span>
+          <span class="tl__num">06</span>
           <div class="tl__sticker" data-story-sticker aria-hidden="true"></div>
           <div>
             <h3>The Holiday Run</h3>
-            <p>A special limited batch for the season. The hats are back. When this run is gone it’s gone, so get one for the table and three for the people who say they “don’t really like spicy.”</p>
-            <a class="btn btn--small" href="#shop" data-pick-holiday>Shop the holiday run</a>
+            <p>A special limited holiday batch, and the hats are back. When it’s gone, it’s gone.</p>
+            <a class="btn btn--small" href="#shop" data-pick-holiday>Order the holiday run</a>
           </div>
         </li>
       </ol>
@@ -192,8 +241,42 @@
       <div class="photos__grid">
         <figure class="polaroid polaroid--tilt-l reveal"><img src="assets/photos/in-hand.jpg" alt="A hand holding a bottle of Dirk's in a kitchen, a black lab in the background." loading="lazy"><figcaption>Quality control. Supervised.</figcaption></figure>
         <figure class="polaroid polaroid--tilt-r reveal"><img src="assets/photos/kitchen-counter.jpg" alt="A bottle of Dirk's on a white counter next to a big mixing bowl." loading="lazy"><figcaption>Party fuel.</figcaption></figure>
-        <figure class="polaroid polaroid--tilt-l reveal"><img src="assets/photos/og-black-label-hats.jpg" alt="Original black-label bottles wearing tiny holiday hats." loading="lazy"><figcaption>Hats: a tradition.</figcaption></figure>
-        <figure class="polaroid polaroid--tilt-r reveal"><img src="assets/photos/studio-1.jpg" alt="A bottle of Dirk's Hotsauce on a white background." loading="lazy"><figcaption>Portrait mode.</figcaption></figure>
+        <figure class="polaroid polaroid--tilt-l reveal"><img src="assets/photos/og-black-label-hats.jpg" alt="Black-label bottles of Dirk's wearing tiny holiday hats." loading="lazy"><figcaption>Hats: a tradition.</figcaption></figure>
+        <figure class="polaroid polaroid--tilt-r reveal"><img src="assets/photos/studio-1.jpg" alt="A bottle of Dirk's Hot Sauce on a white background." loading="lazy"><figcaption>Portrait mode.</figcaption></figure>
+      </div>
+    </section>
+
+    <!-- ================= MERCH ================= -->
+    <section class="merch" id="merch" aria-labelledby="merch-title">
+      <div class="merch__head reveal">
+        <p class="kicker">Coming soon</p>
+        <h2 class="mega" id="merch-title">Wear the dog.</h2>
+      </div>
+      <ul class="merch__grid">
+        <li class="merch__card reveal">
+          <span class="merch__price">$25</span>
+          <h3>Dirk’s Signature Baseball Caps</h3>
+          <p>Hand silkscreened to order on hats that actually fit both skinny noggins and big handsome ones!</p>
+          <a class="merch__vote" data-vote="baseball caps">Design pending. Got a vote? Tell us →</a>
+        </li>
+        <li class="merch__card reveal">
+          <span class="merch__price">$25</span>
+          <h3>Dirk’s Hot Sauce T-Shirts</h3>
+          <p>Wear your Dirk’s with pride. Hand silkscreened to order on 100% cotton, first class T-shirts.</p>
+          <a class="merch__vote" data-vote="T-shirts">Design pending. Got a vote? Tell us →</a>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ================= CONTACT ================= -->
+    <section class="contact" id="contact" aria-labelledby="contact-title">
+      <h2 class="mega reveal" id="contact-title">Hot sauce<br>questions?</h2>
+      <div class="contact__body reveal">
+        <p class="lede">Our experts are happy to help.</p>
+        <p class="contact__email"><a data-order-email href="mailto:dirk@dirksauce.com">dirk@dirksauce.com</a></p>
+        <p>Dirk’s Sauce, LLC<br>Portland, Oregon</p>
+        <p><a href="https://instagram.com/dirkssauce" rel="noopener" target="_blank">Instagram @dirkssauce</a></p>
+        <p class="contact__fine">If you are unhappy for any reason, please contact us for a full refund.</p>
       </div>
     </section>
   </main>
@@ -201,22 +284,14 @@
   <footer class="foot">
     <div class="foot__big" aria-hidden="true">DiRK’S</div>
     <div class="foot__row">
-      <p class="foot__made">Handmade in Portland, Oregon</p>
+      <p class="foot__made">Hot and sweet like Dirk</p>
       <p class="foot__quote">“baby, I like it HOT!”</p>
       <a class="foot__top" href="#shop">Back to the sauce ↑</a>
     </div>
-    <p class="foot__fine">© <span data-year></span> Dirk’s Hotsauce. Net wt. 5 fl oz (148 mL).</p>
+    <p class="foot__fine">© <span data-year></span> Dirk’s Sauce, LLC · Portland, Oregon · <a data-order-email href="mailto:dirk@dirksauce.com">dirk@dirksauce.com</a> · <a href="https://instagram.com/dirkssauce" rel="noopener" target="_blank">@dirkssauce</a></p>
   </footer>
 
   <canvas class="snow" data-snow aria-hidden="true"></canvas>
-
-  <dialog class="modal" data-modal>
-    <form method="dialog">
-      <h2 class="modal__title">Almost there</h2>
-      <div data-modal-body></div>
-      <button class="btn" value="close">Got it</button>
-    </form>
-  </dialog>
 
   <script type="module" src="js/app.js"></script>
 </body>

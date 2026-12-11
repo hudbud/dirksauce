@@ -1,22 +1,28 @@
-// Single source of truth for products and prices.
-// The page uses it to render the shop; the Cloudflare Worker (src/worker.js)
-// uses the same file to price the cart server-side, so prices can't be tampered with.
+// Products, prices and where orders go. Edit here; the page re-renders from this.
+// Prices and descriptions come from the old dirksauce.com shop.
 export const STORE = {
   currency: 'USD',
-  freeShippingAt: 36, // dollars
-  flatShipping: 6, // dollars, charged below freeShippingAt
+  orderEmail: 'dirk@dirksauce.com',
+  instagram: 'https://instagram.com/dirkssauce',
   variants: {
-    original: {
-      name: 'Original',
-      blurb: 'The yellow label. All purpose.',
-      packs: { 1: { price: 12 }, 3: { price: 33 }, 6: { price: 60 } },
-    },
     holiday: {
       name: 'Holiday Run',
-      blurb: 'Limited batch. Hat season.',
+      size: '5 oz shaker',
+      price: 12,
+      blurb: 'Limited holiday batch. Hats on.',
       badge: 'Limited',
-      packs: { 1: { price: 14 }, 3: { price: 39 }, 6: { price: 72 } },
+    },
+    batch15: {
+      name: 'Batch 15',
+      size: '4 oz shaker',
+      price: 15,
+      blurb: 'Same flavor, more refined.',
+    },
+    dropper: {
+      name: 'Batch 15 Dropper',
+      size: '2 oz dropper',
+      price: 8,
+      blurb: 'Pocket size, for the car or bag.',
     },
   },
-  packLabels: { 1: 'Single', 3: '3-pack', 6: '6-pack' },
 };

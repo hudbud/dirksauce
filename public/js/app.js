@@ -1,5 +1,4 @@
 import { drawSticker } from './sticker.js';
-
 import { STORE } from './catalog.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -9,8 +8,7 @@ const root = document.documentElement;
 
 const state = {
   holiday: root.classList.contains('holiday'),
-  variant: root.classList.contains('holiday') ? 'holiday' : 'original',
-  pack: 1,
+  variant: root.classList.contains('holiday') ? 'holiday' : 'batch15',
   qty: 1,
   bag: loadBag(),
 };
@@ -19,10 +17,10 @@ let bottle = null;
 
 // ---------- bag persistence ----------
 function loadBag() {
-  try { return JSON.parse(localStorage.getItem('dirks-bag')) || []; } catch { return []; }
+  try { return JSON.parse(localStorage.getItem('dirks-order')) || []; } catch { return []; }
 }
 function saveBag() {
-  try { localStorage.setItem('dirks-bag', JSON.stringify(state.bag)); } catch { /* private mode */ }
+  try { localStorage.setItem('dirks-order', JSON.stringify(state.bag)); } catch { /* private mode */ }
 }
 
 // ---------- options UI ----------
@@ -38,33 +36,15 @@ function renderVariants() {
     b.innerHTML = `
       <span class="variant__swatch" aria-hidden="true"></span>
       <span class="variant__text"><strong>${v.name}</strong><small>${v.blurb}</small></span>
-      <span class="variant__price">${money(v.packs[1].price)}</span>
+      <span class="variant__price">${money(v.price)} · ${v.size}</span>
       ${v.badge ? `<span class="variant__badge">${v.badge}</span>` : ''}`;
     b.addEventListener('click', () => selectVariant(id));
     wrap.append(b);
   }
 }
 
-function renderPacks() {
-  const wrap = $('[data-packs]');
-  wrap.innerHTML = '';
-  const v = STORE.variants[state.variant];
-  for (const [n, p] of Object.entries(v.packs)) {
-    const each = p.price / n;
-    const save = Math.round((1 - each / v.packs[1].price) * 100);
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'pack';
-    b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(+n === state.pack));
-    b.innerHTML = `<strong>${STORE.packLabels[n]}</strong><span>${money(p.price)}</span>${save > 0 ? `<em>save ${save}%</em>` : ''}`;
-    b.addEventListener('click', () => { state.pack = +n; renderPacks(); renderAddPrice(); });
-    wrap.append(b);
-  }
-}
-
 function renderAddPrice() {
-  const p = STORE.variants[state.variant].packs[state.pack].price * state.qty;
+  const p = STORE.variants[state.variant].price * state.qty;
   $('[data-add-price]').textContent = money(p);
   $('[data-qty-out]').textContent = state.qty;
 }
@@ -72,7 +52,6 @@ function renderAddPrice() {
 function selectVariant(id) {
   state.variant = id;
   renderVariants();
-  renderPacks();
   renderAddPrice();
   if (bottle) {
     bottle.setHat(id === 'holiday');
@@ -83,10 +62,9 @@ function selectVariant(id) {
 
 // ---------- bag ----------
 function addToBag() {
-  const key = `${state.variant}:${state.pack}`;
-  const line = state.bag.find((l) => l.key === key);
+  const line = state.bag.find((l) => l.variant === state.variant);
   if (line) line.qty += state.qty;
-  else state.bag.push({ key, variant: state.variant, pack: state.pack, qty: state.qty });
+  else state.bag.push({ variant: state.variant, qty: state.qty });
   saveBag();
   renderBag(true);
   bottle?.nudge(9);
@@ -94,19 +72,19 @@ function addToBag() {
   renderAddPrice();
 }
 
-function lineTotal(l) { return STORE.variants[l.variant].packs[l.pack].price * l.qty; }
+function lineTotal(l) { return STORE.variants[l.variant].price * l.qty; }
 
 function renderBag(bump = false) {
   const list = $('[data-bag-items]');
   list.innerHTML = '';
-  state.bag = state.bag.filter((l) => STORE.variants[l.variant]?.packs[l.pack] && l.qty > 0);
+  state.bag = state.bag.filter((l) => STORE.variants[l.variant] && l.qty > 0);
   for (const l of state.bag) {
     const v = STORE.variants[l.variant];
     const li = document.createElement('li');
     li.className = 'line';
     li.innerHTML = `
       <span class="line__dot line__dot--${l.variant}" aria-hidden="true"></span>
-      <span class="line__name"><strong>${v.name}</strong> <small>${STORE.packLabels[l.pack]}</small></span>
+      <span class="line__name"><strong>${v.name}</strong> <small>${v.size}</small></span>
       <span class="line__qty">
         <button type="button" aria-label="Remove one">−</button>
         <output>${l.qty}</output>
@@ -119,13 +97,18 @@ function renderBag(bump = false) {
     list.append(li);
   }
   const subtotal = state.bag.reduce((s, l) => s + lineTotal(l), 0);
-  const count = state.bag.reduce((s, l) => s + l.qty * l.pack, 0);
+  const count = state.bag.reduce((s, l) => s + l.qty, 0);
   $('[data-subtotal]').textContent = money(subtotal);
   $('[data-bag-empty]').hidden = state.bag.length > 0;
-  $('[data-checkout]').disabled = state.bag.length === 0;
   $('[data-bag-count]').textContent = count;
-  const left = STORE.freeShippingAt - subtotal;
-  $('[data-ship-note]').textContent = state.bag.length === 0 ? '' : left > 0 ? `${money(left)} to free shipping` : 'Free shipping unlocked 🔥';
+  const btn = $('[data-email-order]');
+  if (state.bag.length) {
+    btn.href = mailto(`Order: Dirk's Hot Sauce (${count} bottle${count === 1 ? '' : 's'})`, orderEmailBody(subtotal));
+    btn.removeAttribute('aria-disabled');
+  } else {
+    btn.removeAttribute('href');
+    btn.setAttribute('aria-disabled', 'true');
+  }
   if (bump) {
     const bag = $('[data-bag]');
     bag.classList.remove('is-bumped'); void bag.offsetWidth; bag.classList.add('is-bumped');
@@ -134,56 +117,36 @@ function renderBag(bump = false) {
   }
 }
 
-async function checkout() {
-  const btn = $('[data-checkout]');
-  btn.disabled = true;
-  const label = btn.textContent;
-  btn.textContent = 'Heating up…';
-  try {
-    const res = await fetch('/api/checkout', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ items: state.bag.map(({ variant, pack, qty }) => ({ variant, pack, qty })) }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (res.ok && data.url) { window.location.href = data.url; return; }
-    showModal('Almost there', orderSummary() + `<p class="modal__note">${data.error || 'Online checkout is warming up.'} Nothing has been charged.</p>`);
-  } catch {
-    showModal('Almost there', orderSummary() + '<p class="modal__note">Couldn’t reach checkout. Check your connection and try again. Nothing has been charged.</p>');
-  } finally {
-    btn.textContent = label;
-    btn.disabled = state.bag.length === 0;
-  }
+// ---------- email ordering ----------
+function mailto(subject, body = '') {
+  return `mailto:${STORE.orderEmail}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ''}`;
 }
 
-function orderSummary() {
-  const rows = state.bag.map((l) => `<li>${l.qty} × ${STORE.variants[l.variant].name} (${STORE.packLabels[l.pack]}) <b>${money(lineTotal(l))}</b></li>`).join('');
-  return `<ul class="modal__list">${rows}</ul>
-    <p class="modal__total">Subtotal <b>${money(state.bag.reduce((s, l) => s + lineTotal(l), 0))}</b></p>`;
-}
-
-function showModal(title, html) {
-  $('.modal__title').textContent = title;
-  $('[data-modal-body]').innerHTML = html;
-  $('[data-modal]').showModal();
-}
-
-// Back from Stripe: ?order=success clears the bag, ?order=cancelled keeps it.
-function handleReturn() {
-  const params = new URLSearchParams(location.search);
-  const order = params.get('order');
-  if (!order) return;
-  history.replaceState(null, '', location.pathname + location.hash);
-  if (order === 'success') {
-    state.bag = []; saveBag(); renderBag();
-    showModal('Order in!', '<p>Thanks! Your sauce is on its way. A receipt is headed to your inbox.</p><p class="modal__note">Baby, you like it HOT.</p>');
-  }
+function orderEmailBody(subtotal) {
+  const lines = state.bag.map((l) => {
+    const v = STORE.variants[l.variant];
+    return `- ${l.qty} x ${v.name} (${v.size}): ${money(lineTotal(l))}`;
+  });
+  return [
+    "Hi Dirk's!",
+    '',
+    "I'd like to order:",
+    ...lines,
+    '',
+    `Subtotal: ${money(subtotal)} (before shipping)`,
+    '',
+    'Name:',
+    'Shipping address:',
+    'Phone (optional):',
+    '',
+    'Thanks!',
+  ].join('\n');
 }
 
 // ---------- holiday theme ----------
 const TICKER = {
-  default: ['Small batch', 'All purpose', 'Handmade in Portland, Oregon', 'Baby, I like it HOT!', 'Distilled vinegar', 'Red pepper', 'Spices', 'Attitude'],
-  holiday: ['Holiday run', 'Limited batch', 'Hats are back', 'Baby, it’s cold outside', 'Stocking stuffer', 'Handmade in Portland, Oregon', 'Baby, I like it HOT!'],
+  default: ['Hot and sweet like Dirk', 'Made in single batches', 'Handcrafted in Portland, Oregon', 'Baby, I like it HOT!', 'All natural ingredients', 'Batch 15 is here'],
+  holiday: ['Holiday run', 'Limited batch', 'Hats are back', 'Baby, it’s cold outside', 'Hot and sweet like Dirk', 'Handcrafted in Portland, Oregon', 'Baby, I like it HOT!'],
 };
 
 function renderTicker() {
@@ -201,7 +164,7 @@ function setHoliday(on, { pickVariant = true } = {}) {
   $('meta[name="theme-color"]').content = on ? '#0c6b3a' : '#fff200';
   renderTicker();
   snow.toggle(on);
-  if (pickVariant) selectVariant(on ? 'holiday' : 'original');
+  if (pickVariant) selectVariant(on ? 'holiday' : 'batch15');
 }
 
 // ---------- snow ----------
@@ -282,7 +245,6 @@ async function boot3D() {
 // ---------- wire up ----------
 function init() {
   renderVariants();
-  renderPacks();
   renderAddPrice();
   renderBag();
   renderTicker();
@@ -293,14 +255,14 @@ function init() {
     renderAddPrice();
   }));
   $('[data-add]').addEventListener('click', addToBag);
-  $('[data-checkout]').addEventListener('click', checkout);
+  $$('[data-order-email]').forEach((a) => { a.href = `mailto:${STORE.orderEmail}`; a.textContent = STORE.orderEmail; });
+  $$('[data-vote]').forEach((a) => { a.href = mailto(`Vote: Dirk's ${a.dataset.vote} design`); });
   $('[data-theme-toggle]').addEventListener('click', () => setHoliday(!state.holiday));
   $('[data-scroll-bag]').addEventListener('click', () => $('#bag').scrollIntoView({ behavior: 'smooth', block: 'center' }));
   $$('[data-pick-holiday]').forEach((a) => a.addEventListener('click', () => {
     if (!state.holiday) setHoliday(true); else selectVariant('holiday');
   }));
   $('[data-year]').textContent = new Date().getFullYear();
-  handleReturn();
 
   reveals();
   paintDomStickers();
