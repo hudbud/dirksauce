@@ -127,7 +127,9 @@ function renderBag(bump = false) {
   $('[data-bag-count]').textContent = count;
   const btn = $('[data-email-order]');
   if (state.bag.length) {
-    btn.href = mailto(`Order: Dirk's Hot Sauce (${count} bottle${count === 1 ? '' : 's'})`, orderEmailBody(subtotal));
+    btn.href = shopifyReady()
+      ? checkoutUrl()
+      : mailto(`Order: Dirk's Hot Sauce (${count} bottle${count === 1 ? '' : 's'})`, orderEmailBody(subtotal));
     btn.removeAttribute('aria-disabled');
   } else {
     btn.removeAttribute('href');
@@ -140,6 +142,19 @@ function renderBag(bump = false) {
     const pill = $('.bag-pill');
     pill.classList.remove('is-bumped'); void pill.offsetWidth; pill.classList.add('is-bumped');
   }
+}
+
+// ---------- Shopify checkout ----------
+// Cart permalink: https://shop/cart/VARIANT:QTY,VARIANT:QTY sends people straight to checkout.
+function shopifyId(variant) {
+  const ids = STORE.shopify?.variants || {};
+  return (state.holiday && ids[`${variant}Holiday`]) || ids[variant] || '';
+}
+const shopifyReady = () => !!STORE.shopify?.domain && Object.keys(STORE.variants).every((k) => shopifyId(k));
+function checkoutUrl() {
+  const items = state.bag.map((l) => `${shopifyId(l.variant)}:${l.qty}`).join(',');
+  const note = state.holiday ? '&note=' + encodeURIComponent('Holiday label') : '';
+  return `https://${STORE.shopify.domain}/cart/${items}?attributes[order_ref]=${orderRef()}${note}`;
 }
 
 // ---------- email ordering ----------
@@ -358,6 +373,10 @@ function init() {
   }));
   $('[data-add]').addEventListener('click', addToBag);
   $('[data-email-order]').addEventListener('click', recordOrder);
+  if (shopifyReady()) {
+    document.documentElement.classList.add('shopify');
+    $('[data-email-order]').textContent = 'Check out →';
+  }
   $$('[data-who]').forEach((i) => i.addEventListener('input', () => renderBag()));
   $$('[data-order-email]').forEach((a) => { a.href = `mailto:${STORE.orderEmail}`; a.textContent = STORE.orderEmail; });
   $$('[data-vote]').forEach((a) => { a.href = mailto(`Vote: Dirk's ${a.dataset.vote} design`); });

@@ -127,17 +127,18 @@
             <div class="bag__total">
               <span>Subtotal</span><strong data-subtotal>$0</strong>
             </div>
-            <div class="bag__who">
+            <div class="bag__who" data-email-only>
               <label>Your name <input type="text" name="name" autocomplete="name" maxlength="100" data-who="name"></label>
               <label>Email or phone <input type="text" name="contact" autocomplete="email" maxlength="150" data-who="contact"></label>
               <small>Optional. If your email doesn’t go through, we’ll reach out.</small>
             </div>
             <a class="btn btn--checkout" data-email-order aria-disabled="true">Email my order →</a>
-            <p class="bag__how">
+            <p class="bag__how" data-email-only>
               We take orders by email for now. The button opens your email with your order filled in.
               Add your name and shipping address, hit send, and we’ll write back to confirm shipping and payment.
               No email app? Write to <a data-order-email href="mailto:dirk@dirksauce.com">dirk@dirksauce.com</a>.
             </p>
+            <p class="bag__how" data-shopify-only>Secure checkout with Shopify. Cards, Apple Pay and Shop Pay.</p>
           </div>
 
           <ul class="buy__facts">

@@ -613,3 +613,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .btn--add span { font-size: 14px; }
   .qty button { width: 34px; }
 }
+
+/* Shopify checkout on: hide the email-ordering bits, and vice versa */
+html.shopify [data-email-only], html:not(.shopify) [data-shopify-only] { display: none; }
