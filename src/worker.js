@@ -1,7 +1,10 @@
 // Dirk's Hot Sauce on Cloudflare Workers: serves the site in public/
-// (bundled in at build time by scripts/build.mjs). Orders are taken by email; when someone
-// clicks "Email my order" the page also posts the order to /api/order, which saves it in the
-// dirks-orders D1 database, so an order isn't lost if the email never gets sent.
+// (bundled in at build time by scripts/build.mjs).
+// Orders: every order button click is saved in the dirks-orders D1 database (/api/order), so an
+// order isn't lost if the customer never finishes. With a Square access token set as the Worker
+// secret SQUARE_ACCESS_TOKEN, /api/checkout also makes a Square payment link (Apple Pay, Google
+// Pay, Cash App Pay, cards, shipping address) and the page sends the customer there. Without
+// it, the site falls back to ordering by email.
 import { BUILD, FILES } from './site.generated.js';
 import { STORE } from '../public/js/catalog.js';
 
@@ -11,6 +14,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/order') return saveOrder(request, env);
+    if (url.pathname === '/api/checkout') return checkout(request, env);
 
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
@@ -44,6 +48,12 @@ const reply = (status, msg = '') => new Response(msg, { status, headers: { 'cont
 const clean = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
 
 async function saveOrder(request, env) {
+  const saved = await recordOrder(request, env);
+  return saved instanceof Response ? saved : reply(204);
+}
+
+// Saves the order; returns { lines, ref, holiday } or an error Response.
+async function recordOrder(request, env) {
   if (request.method !== 'POST') return reply(405, 'POST only');
   const origin = request.headers.get('origin') || '';
   if (origin !== new URL(request.url).origin && !ORIGINS.test(origin)) return reply(403, 'Not from the site');
@@ -93,5 +103,78 @@ async function saveOrder(request, env) {
     ref, clean(body.name, 100) || null, clean(body.contact, 150) || null, items, bottles, subtotal,
     JSON.stringify(lines), body.holiday ? 1 : 0, clean(cf.country, 4) || null, clean(cf.city, 60) || null, ipHash,
   ).run();
-  return reply(204);
+  return { lines, ref, holiday: !!body.holiday, subtotal };
+}
+
+// ---------- Square checkout ----------
+const SQUARE_VERSION = '2025-01-23';
+const squareBase = (env) => env.SQUARE_API_BASE
+  || (env.SQUARE_ENV === 'sandbox' ? 'https://connect.squareupsandbox.com' : 'https://connect.squareup.com');
+const json = (status, data) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+
+async function square(env, path, body) {
+  const res = await fetch(squareBase(env) + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { authorization: `Bearer ${env.SQUARE_ACCESS_TOKEN}`, 'square-version': SQUARE_VERSION, 'content-type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`Square ${path} ${res.status}: ${JSON.stringify(data.errors || data).slice(0, 300)}`);
+  return data;
+}
+
+let locationId; // cached per Worker instance
+async function squareLocation(env) {
+  if (env.SQUARE_LOCATION_ID) return env.SQUARE_LOCATION_ID;
+  if (!locationId) {
+    const { locations = [] } = await square(env, '/v2/locations');
+    const loc = locations.find((l) => l.status === 'ACTIVE' && (l.capabilities || []).includes('CREDIT_CARD_PROCESSING'))
+      || locations.find((l) => l.status === 'ACTIVE');
+    if (!loc) throw new Error('No active Square location');
+    locationId = loc.id;
+  }
+  return locationId;
+}
+
+const cents = (dollars) => ({ amount: Math.round(dollars * 100), currency: STORE.currency });
+
+async function checkout(request, env) {
+  // GET: does the site have Square set up? (the page asks this to pick its order button)
+  if (request.method === 'GET') return json(200, { square: !!env.SQUARE_ACCESS_TOKEN });
+  if (!env.SQUARE_ACCESS_TOKEN) return reply(503, 'Square not set up');
+  const saved = await recordOrder(request, env);
+  if (saved instanceof Response) return saved;
+
+  const { lines, ref, holiday, subtotal } = saved;
+  const ship = STORE.shipping || {};
+  const shipCost = ship.freeOver && subtotal >= ship.freeOver ? 0 : (ship.flat || 0);
+  const u = new URL(request.url);
+  const origin = u.hostname === 'localhost' ? u.origin : `https://${u.host}`;
+  try {
+    const { payment_link: link } = await square(env, '/v2/online-checkout/payment-links', {
+      idempotency_key: crypto.randomUUID(),
+      order: {
+        location_id: await squareLocation(env),
+        reference_id: ref || undefined,
+        line_items: lines.map((l) => ({
+          name: holiday && l.variant !== 'holiday' ? `${l.name} (holiday label)` : l.name,
+          quantity: String(l.qty),
+          base_price_money: cents(l.price),
+        })),
+      },
+      checkout_options: {
+        ask_for_shipping_address: true,
+        redirect_url: `${origin}/?paid=1`,
+        ...(shipCost ? { shipping_fee: { name: 'Shipping', charge: cents(shipCost) } } : {}),
+        accepted_payment_methods: { apple_pay: true, google_pay: true, cash_app_pay: true },
+      },
+    });
+    if (ref && env.ORDERS) {
+      await env.ORDERS.prepare('UPDATE orders SET square_order_id = ? WHERE ref = ?').bind(link.order_id || null, ref).run();
+    }
+    return json(200, { url: link.url });
+  } catch (err) {
+    console.error(err);
+    return reply(502, 'Checkout is having a moment');
+  }
 }

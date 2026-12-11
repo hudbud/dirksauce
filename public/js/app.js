@@ -127,9 +127,7 @@ function renderBag(bump = false) {
   $('[data-bag-count]').textContent = count;
   const btn = $('[data-email-order]');
   if (state.bag.length) {
-    btn.href = shopifyReady()
-      ? checkoutUrl()
-      : mailto(`Order: Dirk's Hot Sauce (${count} bottle${count === 1 ? '' : 's'})`, orderEmailBody(subtotal));
+    btn.href = mailto(`Order: Dirk's Hot Sauce (${count} bottle${count === 1 ? '' : 's'})`, orderEmailBody(subtotal));
     btn.removeAttribute('aria-disabled');
   } else {
     btn.removeAttribute('href');
@@ -144,17 +142,53 @@ function renderBag(bump = false) {
   }
 }
 
-// ---------- Shopify checkout ----------
-// Cart permalink: https://shop/cart/VARIANT:QTY,VARIANT:QTY sends people straight to checkout.
-function shopifyId(variant) {
-  const ids = STORE.shopify?.variants || {};
-  return (state.holiday && ids[`${variant}Holiday`]) || ids[variant] || '';
+// ---------- Square checkout ----------
+// When the Worker has Square set up, the order button makes a Square payment link and goes there.
+// If that fails for any reason, the button falls back to opening the order email.
+let squareOn = false;
+async function squareCheckout(e) {
+  if (!squareOn || !state.bag.length) return recordOrder();
+  e.preventDefault();
+  const btn = e.currentTarget;
+  if (btn.classList.contains('is-busy')) return;
+  btn.classList.add('is-busy');
+  btn.textContent = 'Opening checkout…';
+  try {
+    const res = await fetch('/api/checkout', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ref: orderRef(), holiday: state.holiday, items: state.bag.map((l) => ({ variant: l.variant, qty: l.qty })) }),
+    });
+    if (!res.ok) throw new Error(res.status);
+    const { url } = await res.json();
+    location.href = url;
+    setTimeout(() => { btn.classList.remove('is-busy'); btn.textContent = 'Check out →'; }, 4000);
+  } catch {
+    btn.classList.remove('is-busy');
+    btn.textContent = 'Email my order →';
+    squareOn = false;
+    document.documentElement.classList.remove('checkout');
+    location.href = btn.href; // the mailto fallback
+  }
 }
-const shopifyReady = () => !!STORE.shopify?.domain && Object.keys(STORE.variants).every((k) => shopifyId(k));
-function checkoutUrl() {
-  const items = state.bag.map((l) => `${shopifyId(l.variant)}:${l.qty}`).join(',');
-  const note = state.holiday ? '&note=' + encodeURIComponent('Holiday label') : '';
-  return `https://${STORE.shopify.domain}/cart/${items}?attributes[order_ref]=${orderRef()}${note}`;
+async function setupCheckout() {
+  try {
+    const res = await fetch('/api/checkout', { cache: 'no-store' });
+    if (!res.ok || !(await res.json()).square) return;
+  } catch { return; }
+  squareOn = true;
+  document.documentElement.classList.add('checkout');
+  $('[data-email-order]').textContent = 'Check out →';
+}
+// back from a paid Square checkout: empty the bag and say thanks
+function handlePaid() {
+  const url = new URL(location.href);
+  if (!url.searchParams.has('paid')) return;
+  state.bag = []; saveBag();
+  try { localStorage.removeItem('dirks-order-ref'); } catch { /* ignore */ }
+  url.searchParams.delete('paid');
+  history.replaceState(null, '', url.pathname + url.search + url.hash);
+  const note = $('[data-paid]');
+  if (note) note.hidden = false;
 }
 
 // ---------- email ordering ----------
@@ -363,6 +397,7 @@ async function boot3D() {
 function init() {
   renderVariants();
   renderAddPrice();
+  handlePaid();
   renderBag();
   renderTicker();
   setHoliday(state.holiday, { pickVariant: false });
@@ -372,11 +407,8 @@ function init() {
     renderAddPrice();
   }));
   $('[data-add]').addEventListener('click', addToBag);
-  $('[data-email-order]').addEventListener('click', recordOrder);
-  if (shopifyReady()) {
-    document.documentElement.classList.add('shopify');
-    $('[data-email-order]').textContent = 'Check out →';
-  }
+  $('[data-email-order]').addEventListener('click', squareCheckout);
+  setupCheckout();
   $$('[data-who]').forEach((i) => i.addEventListener('input', () => renderBag()));
   $$('[data-order-email]').forEach((a) => { a.href = `mailto:${STORE.orderEmail}`; a.textContent = STORE.orderEmail; });
   $$('[data-vote]').forEach((a) => { a.href = mailto(`Vote: Dirk's ${a.dataset.vote} design`); });

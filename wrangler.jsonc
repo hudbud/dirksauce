@@ -12,6 +12,9 @@
     { "pattern": "www.dirksauce.com", "custom_domain": true }
   ],
   "preview_urls": false,
+  // Square checkout: set the access token with `wrangler secret put SQUARE_ACCESS_TOKEN`
+  // (or in the Cloudflare dashboard). "sandbox" uses Square's test environment.
+  "vars": { "SQUARE_ENV": "production" },
   "observability": { "enabled": true },
   // orders saved when someone clicks "Email my order" (see migrations/)
   "d1_databases": [

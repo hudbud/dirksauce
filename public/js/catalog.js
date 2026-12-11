@@ -3,19 +3,8 @@ export const STORE = {
   currency: 'USD',
   orderEmail: 'dirk@dirksauce.com',
   instagram: 'https://instagram.com/dirkssauce',
-  // Shopify checkout. Fill in the store's myshopify.com address and each product's
-  // variant ID (Shopify admin > Products > the product > the number at the end of the
-  // variant's URL). Until every ID is filled in, the site falls back to email orders.
-  shopify: {
-    domain: 'iec1jg-ks.myshopify.com',
-    variants: {
-      holiday: '',
-      batch17: '', // 5 oz, everyday label
-      dropper: '', // 2 oz, everyday label
-      batch17Holiday: '', // optional: 5 oz in the holiday label (blank = same as batch17)
-      dropperHoliday: '', // optional: 2 oz in the holiday label (blank = same as dropper)
-    },
-  },
+  // Shipping charged at Square checkout: a flat rate, free once the order reaches freeOver (0 = never free).
+  shipping: { flat: 6, freeOver: 0 },
   variants: {
     holiday: {
       name: 'Holiday Gift Box',
