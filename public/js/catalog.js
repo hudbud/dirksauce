@@ -7,7 +7,7 @@ export const STORE = {
   // variant ID (Shopify admin > Products > the product > the number at the end of the
   // variant's URL). Until every ID is filled in, the site falls back to email orders.
   shopify: {
-    domain: '', // e.g. 'dirks-sauce.myshopify.com'
+    domain: 'iec1jg-ks.myshopify.com',
     variants: {
       holiday: '',
       batch17: '', // 5 oz, everyday label
