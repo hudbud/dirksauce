@@ -2,7 +2,7 @@
 
 **Live:** https://dirks-hotsauce.hudbud.workers.dev
 
-One-page, brand-forward site: a 3D bottle wearing the new label on the left and the shop on the right, then Dirk's story, the batch history, ingredients, photos, merch and contact below.
+One-page, brand-forward site: photoreal bottle shots (cut out of the product renders in `public/assets/bottles/`) on the left and the shop on the right, then Dirk's story, the batch history, ingredients, photos, merch and contact below.
 
 The look follows the Dec 8 label explorations in Figma ("Big Bottle 3x3" / "SMALL 3.5x2", Christmas-run palette): cream stock, green script wordmark, cranberry halftone Dirk with a gold halo in a palm-leaf frame, DM Mono and Seaweed Script. The label artwork lives in `public/assets/brand/`. The **Holiday Run** switch adds falling cranberry/green/gold speckles, a candy-stripe band and a knit beanie on the bottle; it turns on automatically from Nov 20 through December.
 

@@ -109,7 +109,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* small caps label text, like the label's side rails */
 .kicker, .opt legend, .buy__eyebrow, .buy__made, .buy__facts, .top__nav a, .theme-toggle, .bag-pill,
-.stage__hint, .bag__total span, .merch__vote, .foot__row, .contents__grid em {
+.bag__total span, .merch__vote, .foot__row, .contents__grid em {
   font-family: var(--f-mono); font-weight: 500; text-transform: uppercase; letter-spacing: .04em;
 }
 
@@ -193,23 +193,42 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stage__mark-outline { width: 100%; }
 .stage__mark-fill { position: absolute; left: 1.9%; top: 5.7%; width: 95%; }
 
-.stage__canvas { position: absolute; left: 0; right: 0; top: 17%; bottom: 3%; cursor: grab; }
-.stage__canvas.is-grabbing { cursor: grabbing; }
-.stage__canvas canvas { width: 100% !important; height: 100% !important; display: block; }
-.stage__fallback {
-  position: absolute; left: 50%; top: 52%; translate: -50% -50%;
-  width: min(62%, 420px); rotate: -3deg; border-radius: 20px;
-  box-shadow: 8px 8px 0 var(--green);
-  opacity: 0;
+/* the bottle: cut-outs of the product renders, one per sauce, swapped with a little drop */
+.stage__canvas { position: absolute; left: 0; right: 0; top: 17%; bottom: 4%; container-type: size; perspective: 1400px; }
+.shot {
+  --s: 70cqh; /* height of the 5 oz bottle */
+  position: absolute; left: 50%; bottom: 0; margin: 0;
+  height: calc(var(--h) / 1400 * var(--s)); translate: -50% 0;
+  opacity: 0; transform: translateY(-14cqh) scale(.97);
+  transition: opacity .3s ease, transform .7s cubic-bezier(.25, 1.55, .45, 1);
+  pointer-events: none;
 }
-.stage__canvas.is-flat .stage__fallback { opacity: 1; }
-
-.stage__hint {
-  position: absolute; left: var(--pad); bottom: 14px; margin: 0;
-  font-size: 12px; color: var(--cranberry);
-  display: flex; align-items: center; gap: 8px;
+.shot.is-on { opacity: 1; transform: none; }
+.shot::after { /* contact shadow on the "counter" */
+  content: ""; position: absolute; left: -22%; right: -30%; bottom: -1.2cqh; height: 4cqh; z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--deep) 42%, transparent), transparent);
 }
-.stage__hint span { display: inline-block; font-size: 16px; animation: spin 4s linear infinite; }
+.shot__float {
+  height: 100%; position: relative; transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .5s cubic-bezier(.2, .8, .3, 1);
+  animation: bob 5.5s ease-in-out infinite;
+}
+.shot__float img { height: 100%; width: auto; max-width: none; display: block; }
+.shot.is-bump .shot__float img { animation: hop .55s cubic-bezier(.3, 1.6, .5, 1); }
+.shot__halo {
+  position: absolute; left: 50%; top: -6.5%; width: 70%; aspect-ratio: 3.2; translate: -50% 0;
+  border: max(4px, 1.1cqh) solid var(--art-halo); border-radius: 50%;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--art-halo) 55%, transparent);
+  animation: halo 3.6s ease-in-out infinite;
+}
+.shot[data-shot="holiday-woozy"] .shot__halo { top: -4%; width: 62%; }
+@keyframes bob { 50% { translate: 0 -1.1cqh; } }
+@keyframes hop { 40% { transform: translateY(-3cqh) rotate(-2deg); } 70% { transform: translateY(.4cqh) scaleY(.985); } }
+@keyframes halo { 50% { transform: translateY(-.8cqh) rotate(-4deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .shot, .shot__float, .shot__halo, .shot.is-bump .shot__float img { animation: none; transition: opacity .2s; transform: none; }
+}
 
 .stage__sticker {
   position: absolute; right: 4%; bottom: 7%;

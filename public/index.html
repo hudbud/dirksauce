@@ -24,9 +24,6 @@
       if (saved === 'holiday' || (saved === null && inSeason)) document.documentElement.classList.add('holiday');
     })();
   </script>
-  <script type="importmap">
-    { "imports": { "three": "./assets/vendor/three/three.module.js", "three/addons/": "./assets/vendor/three/addons/" } }
-  </script>
 </head>
 <body>
   <a class="skip" href="#shop">Skip to shop</a>
@@ -64,10 +61,16 @@
           </div>
         </div>
         <div class="stage__canvas" data-bottle>
-          <img class="stage__fallback only-default" src="assets/img/label-main.webp" alt="The Dirk's Hot Sauce label: an orange halftone photo of Dirk with a halo inside a palm-leaf frame, on tan." loading="lazy">
-          <img class="stage__fallback only-holiday" src="assets/img/label-holiday.webp" alt="The Dirk's Hot Sauce holiday label: a red halftone photo of Dirk with a gold halo inside a green palm-leaf frame." loading="lazy">
+          <figure class="shot" data-shot="main-woozy" style="--h: 1400">
+            <div class="shot__float"><span class="shot__halo" aria-hidden="true"></span><img src="assets/bottles/main-woozy.webp" width="371" height="1400" alt="A 5 oz bottle of Dirk's Hot Sauce with a red cap and the tan and orange Dirk label."></div>
+          </figure>
+          <figure class="shot" data-shot="main-dropper" style="--h: 926">
+            <div class="shot__float"><span class="shot__halo" aria-hidden="true"></span><img src="assets/bottles/main-dropper.webp" width="314" height="926" alt="A 2 oz dropper bottle of Dirk's Hot Sauce with the tan and orange Dirk label." loading="lazy"></div>
+          </figure>
+          <figure class="shot" data-shot="holiday-woozy" style="--h: 1890">
+            <div class="shot__float"><span class="shot__halo" aria-hidden="true"></span><img src="assets/bottles/holiday-woozy.webp" width="371" height="1890" alt="A 5 oz Holiday Run bottle in the green and red label, wearing a little felt Santa hat." loading="lazy"></div>
+          </figure>
         </div>
-        <p class="stage__hint" aria-hidden="true"><span>⟲</span> drag to spin</p>
         <div class="stage__sticker" aria-hidden="true" data-hero-sticker></div>
       </div>
 

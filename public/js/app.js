@@ -13,7 +13,6 @@ const state = {
   bag: loadBag(),
 };
 
-let bottle = null;
 
 // ---------- bag persistence ----------
 function loadBag() {
@@ -53,13 +52,7 @@ function selectVariant(id) {
   state.variant = id;
   renderVariants();
   renderAddPrice();
-  if (bottle) {
-    bottle.setHat(id === 'holiday');
-    bottle.setSticker(id === 'holiday' ? 'holiday' : 'batch');
-    bottle.setLabel(id === 'holiday' ? 'holiday' : 'main');
-    bottle.setModel(id === 'dropper' ? 'dropper' : 'woozy');
-    bottle.nudge(5);
-  }
+  showShot(id);
 }
 
 // ---------- bag ----------
@@ -69,7 +62,7 @@ function addToBag() {
   else state.bag.push({ variant: state.variant, qty: state.qty });
   saveBag();
   renderBag(true);
-  bottle?.nudge(9);
+  bumpShot();
   state.qty = 1;
   renderAddPrice();
 }
@@ -230,25 +223,32 @@ function reveals() {
   $$('.reveal').forEach((el) => io.observe(el));
 }
 
-// ---------- 3D ----------
-async function boot3D() {
-  const host = $('[data-bottle]');
-  try {
-    const probe = document.createElement('canvas');
-    if (!probe.getContext('webgl2') && !probe.getContext('webgl')) throw new Error('no webgl');
-    const { createBottle } = await import('./bottle.js');
-    bottle = await createBottle(host, {
-      labels: { main: 'assets/img/label-main.webp', holiday: 'assets/img/label-holiday.webp' },
-      label: state.variant === 'holiday' ? 'holiday' : 'main',
-    });
-    host.classList.add('is-3d');
-    bottle.setHat(state.variant === 'holiday');
-    bottle.setSticker(state.variant === 'holiday' ? 'holiday' : 'batch');
-    bottle.setModel(state.variant === 'dropper' ? 'dropper' : 'woozy');
-  } catch (err) {
-    console.warn('3D bottle unavailable, showing the label instead.', err);
-    host.classList.add('is-flat');
-  }
+// ---------- the bottle (cut-outs of the product renders) ----------
+const SHOT_FOR = { holiday: 'holiday-woozy', batch15: 'main-woozy', dropper: 'main-dropper' };
+function showShot(variant) {
+  const id = SHOT_FOR[variant] || 'main-woozy';
+  $$('[data-shot]').forEach((el) => {
+    const on = el.dataset.shot === id;
+    if (on) el.querySelector('img').loading = 'eager';
+    el.classList.toggle('is-on', on);
+  });
+}
+function bumpShot() {
+  const el = $('[data-shot].is-on');
+  if (!el) return;
+  el.classList.remove('is-bump'); void el.offsetWidth; el.classList.add('is-bump');
+}
+function tiltBottle() {
+  // the bottle leans toward the pointer, like turning it in your hand
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const stage = $('[data-stage]');
+  stage.addEventListener('pointermove', (e) => {
+    const r = stage.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    stage.style.setProperty('--ry', `${(x * 16).toFixed(2)}deg`);
+    stage.style.setProperty('--rx', `${(-y * 6).toFixed(2)}deg`);
+  });
+  stage.addEventListener('pointerleave', () => { stage.style.removeProperty('--ry'); stage.style.removeProperty('--rx'); });
 }
 
 // ---------- wire up ----------
@@ -275,7 +275,8 @@ function init() {
 
   reveals();
   paintDomStickers();
-  boot3D();
+  showShot(state.variant);
+  tiltBottle();
 }
 
 init();
