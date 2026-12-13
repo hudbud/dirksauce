@@ -6,7 +6,7 @@
 // Pay, Cash App Pay, cards, shipping address) and the page sends the customer there. Without
 // it, the site falls back to ordering by email.
 import { BUILD, FILES } from './site.generated.js';
-import { STORE } from '../public/js/catalog.js';
+import { STORE, shippingFor } from '../public/js/catalog.js';
 
 const ORIGINS = /^https:\/\/(www\.)?dirksauce\.com$|^https:\/\/dirks-hotsauce\.[a-z0-9-]+\.workers\.dev$|^http:\/\/localhost(:\d+)?$/;
 
@@ -155,8 +155,7 @@ async function checkout(request, env) {
   if (saved instanceof Response) return saved;
 
   const { lines, ref, holiday, subtotal } = saved;
-  const ship = STORE.shipping || {};
-  const shipCost = ship.freeOver && subtotal >= ship.freeOver ? 0 : (ship.flat || 0);
+  const shipCost = shippingFor(lines.map((l) => l.variant), subtotal);
   const u = new URL(request.url);
   const origin = u.hostname === 'localhost' ? u.origin : `https://${u.host}`;
   try {
@@ -224,7 +223,7 @@ async function pay(request, env) {
   }), env);
   if (saved instanceof Response) return json(saved.status, { error: 'Couldn’t save the order. Please try again.' });
   const { lines, ref, holiday, subtotal } = saved;
-  const shipCost = STORE.shipping?.freeOver && subtotal >= STORE.shipping.freeOver ? 0 : (STORE.shipping?.flat || 0);
+  const shipCost = shippingFor(lines.map((l) => l.variant), subtotal);
 
   const address = {
     address_line_1: ship.address1, address_line_2: ship.address2, locality: ship.city,

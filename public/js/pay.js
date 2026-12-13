@@ -3,16 +3,12 @@
 // site. The card fields are Square's own secure iframes; we only ever see a one-time token,
 // which /api/pay turns into a Square order + payment. If anything here can't load, the
 // order button keeps using Square's hosted checkout page.
-import { STORE } from './catalog.js';
+import { STORE, shippingFor } from './catalog.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const amount = (n) => n.toFixed(2);
 const money = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: STORE.currency }).format(n);
 
-export function shippingFor(subtotal) {
-  const s = STORE.shipping || {};
-  return s.freeOver && subtotal >= s.freeOver ? 0 : (s.flat || 0);
-}
 
 function loadSdk(env) {
   if (window.Square) return Promise.resolve();
@@ -34,7 +30,7 @@ export async function initPay(config, app) {
   const dialog = $('[data-pay]');
   const totals = () => {
     const subtotal = app.bag().reduce((s, l) => s + STORE.variants[l.variant].price * l.qty, 0);
-    const shipping = shippingFor(subtotal);
+    const shipping = shippingFor(app.bag().map((l) => l.variant), subtotal);
     return { subtotal, shipping, total: subtotal + shipping };
   };
   const requestFor = () => {
