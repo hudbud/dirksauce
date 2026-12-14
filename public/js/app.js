@@ -163,7 +163,8 @@ async function hostedCheckout() {
   btn.classList.add('is-busy');
   btn.textContent = 'Opening checkout…';
   try {
-    const res = await fetch('/api/checkout', {
+    const want = new URLSearchParams(location.search).get('pay');
+    const res = await fetch(`/api/checkout${want ? `?pay=${encodeURIComponent(want)}` : ''}`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ ref: orderRef(), holiday: state.holiday, items: state.bag.map((l) => ({ variant: l.variant, qty: l.qty })) }),
     });
@@ -206,11 +207,13 @@ async function setupCheckout() {
       try { localStorage.removeItem('dirks-order-ref'); } catch { /* ignore */ }
       renderBag();
     },
-    // Square: its hosted checkout page. Stripe: fall back to the order email.
-    fallback: config.stripe ? () => { location.href = $('[data-email-order]').href; } : hostedCheckout,
-  }).catch(() => null);
+    fallback: hostedCheckout, // Stripe's or Square's hosted checkout page
+  }).catch((err) => { console.error('On-site checkout could not start:', err); return null; });
   if (pay) document.documentElement.classList.add('pay-onsite');
-  if (pay && config.stripe) $('[data-pay-hosted]').textContent = 'Email us your order instead';
+  if (config.stripe) {
+    $('[data-pay-hosted]').textContent = 'Use Stripe’s checkout page';
+    $('[data-pay-provider]').textContent = 'Stripe';
+  }
 }
 // back from a paid Square checkout: empty the bag and say thanks
 function handlePaid() {

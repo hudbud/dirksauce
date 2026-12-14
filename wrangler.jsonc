@@ -18,7 +18,7 @@
   // with `wrangler secret put`): SQUARE_ACCESS_TOKEN, STRIPE_SECRET_KEY. ?pay=stripe on the site
   // tries Stripe even while Square is the default, for testing.
   "vars": {
-    "PAYMENTS": "square",
+    "PAYMENTS": "stripe",
     "SQUARE_ENV": "production",
     "SQUARE_APP_ID": "sq0idp-EK650tWVuTLHPfQnoi2Vyw",
     "STRIPE_PUBLISHABLE_KEY": "pk_live_51UmIbTRqoptPkND28lnzKx2QryRR7XsrNxAIkRyaOkTJ3XtrzgmZheTzF5YiHmK3MKzE4cRvCgaPgc27bSv6s2dj00gV36TOlm"

@@ -18,6 +18,7 @@ export default {
     if (url.pathname === '/api/pay') return pay(request, env);
     if (url.pathname === '/api/stripe/intent') return stripeIntent(request, env);
     if (url.pathname === '/api/stripe/confirm') return stripeConfirm(request, env);
+    if (url.pathname === '/api/stripe/domains') return stripeDomains(request, env);
 
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
@@ -147,9 +148,7 @@ async function checkout(request, env) {
   // GET: does the site have Square set up? (the page asks this to pick its order button)
   if (request.method === 'GET') {
     // Stripe when it's the chosen provider (PAYMENTS=stripe), or when the page asks with ?pay=stripe
-    const stripeReady = !!(env.STRIPE_SECRET_KEY && env.STRIPE_PUBLISHABLE_KEY);
-    const wantStripe = env.PAYMENTS === 'stripe' || new URL(request.url).searchParams.get('pay') === 'stripe';
-    if (stripeReady && wantStripe) {
+    if (useStripe(env, new URL(request.url).searchParams.get('pay'))) {
       return json(200, { stripe: true, publishableKey: env.STRIPE_PUBLISHABLE_KEY, test: env.STRIPE_PUBLISHABLE_KEY.startsWith('pk_test_') });
     }
     if (!env.SQUARE_ACCESS_TOKEN) return json(200, { square: false });
@@ -158,6 +157,9 @@ async function checkout(request, env) {
     if (env.SQUARE_APP_ID) { try { locationId = await squareLocation(env); } catch (err) { console.error(err); } }
     return json(200, { square: true, appId: env.SQUARE_APP_ID || null, locationId, env: env.SQUARE_ENV || 'production' });
   }
+  // POST: make a hosted checkout page (Stripe Checkout or Square) and send the customer there
+  const pick = new URL(request.url).searchParams.get('pay');
+  if (useStripe(env, pick)) return stripeSession(request, env);
   if (!env.SQUARE_ACCESS_TOKEN) return reply(503, 'Square not set up');
   const saved = await recordOrder(request, env);
   if (saved instanceof Response) return saved;
@@ -362,4 +364,65 @@ async function stripeConfirm(request, env) {
     }
   } catch (err) { console.error(err); }
   return reply(204);
+}
+
+// Stripe is used when PAYMENTS=stripe (or the page asks with ?pay=stripe) and its keys are set;
+// ?pay=square forces Square while it's still connected.
+function useStripe(env, pick) {
+  const ready = !!(env.STRIPE_SECRET_KEY && env.STRIPE_PUBLISHABLE_KEY);
+  if (!ready || pick === 'square') return false;
+  return env.PAYMENTS === 'stripe' || pick === 'stripe';
+}
+
+// Stripe Checkout (Stripe's hosted page): the fallback when the on-site panel can't load.
+async function stripeSession(request, env) {
+  const saved = await recordOrder(request, env);
+  if (saved instanceof Response) return saved;
+  const { lines, ref, holiday, subtotal } = saved;
+  const shipCost = shippingFor(lines.map((l) => l.variant), subtotal);
+  const u = new URL(request.url);
+  const origin = u.hostname === 'localhost' ? u.origin : `https://${u.host}`;
+  const line_items = {};
+  lines.forEach((l, i) => {
+    line_items[i] = {
+      quantity: l.qty,
+      price_data: {
+        currency: STORE.currency.toLowerCase(), unit_amount: Math.round(l.price * 100),
+        product_data: { name: holiday && l.variant !== 'holiday' ? `${l.name} (holiday label)` : l.name },
+      },
+    };
+  });
+  try {
+    const session = await stripeApi(env, '/v1/checkout/sessions', {
+      mode: 'payment',
+      line_items,
+      shipping_address_collection: { allowed_countries: { 0: 'US' } },
+      shipping_options: { 0: { shipping_rate_data: { type: 'fixed_amount', display_name: shipCost ? 'USPS shipping' : 'Free shipping', fixed_amount: { amount: Math.round(shipCost * 100), currency: STORE.currency.toLowerCase() } } } },
+      success_url: `${origin}/?paid=1`,
+      cancel_url: `${origin}/#bag`,
+      client_reference_id: ref || undefined,
+      metadata: { ref: ref || '' },
+      payment_intent_data: { metadata: { ref: ref || '' } },
+    });
+    return json(200, { url: session.url });
+  } catch (err) {
+    console.error(err);
+    return reply(502, 'Checkout is having a moment');
+  }
+}
+
+// One-off: register dirksauce.com (and www) with Stripe for Apple Pay / Google Pay / Link.
+// Takes no input; only ever registers this site's own domains.
+async function stripeDomains(request, env) {
+  if (request.method !== 'POST' || !env.STRIPE_SECRET_KEY) return reply(405);
+  const out = [];
+  for (const domain_name of ['dirksauce.com', 'www.dirksauce.com']) {
+    try {
+      const d = await stripeApi(env, '/v1/payment_method_domains', { domain_name });
+      out.push({ domain: domain_name, enabled: d.enabled, apple_pay: d.apple_pay?.status, apple_pay_error: d.apple_pay?.status_details?.error_message, google_pay: d.google_pay?.status, link: d.link?.status });
+    } catch (err) {
+      out.push({ domain: domain_name, error: err.stripe?.message || 'failed' });
+    }
+  }
+  return json(200, out);
 }
