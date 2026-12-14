@@ -153,17 +153,14 @@ export async function initStripe(config, app) {
     wallets: { applePay: 'never', googlePay: 'never' }, // those live in the express button
     fields: { billingDetails: { email: 'never', name: 'never' } },
   });
-  let mounted = false;
   let email = '';
   let emailComplete = false;
-  const step = (name) => {
-    dialog.dataset.step = name;
-    if (name === 'details' && !mounted) {
-      address.mount('[data-address]');
-      payment.mount('[data-card]');
-      mounted = true;
-    }
-  };
+  const step = (name) => { dialog.dataset.step = name; };
+  // Link fills in the address (and card) of a shopper who verifies their email; that only
+  // works if the Address Element is already mounted, so it is, just tucked away until then.
+  address.on('change', (e) => {
+    if (e.complete && dialog.dataset.step === 'email' && emailComplete) step('details');
+  });
   linkAuth.on('change', (e) => {
     email = e.value?.email || '';
     emailComplete = !!e.complete;
@@ -190,7 +187,12 @@ export async function initStripe(config, app) {
     renderSummary();
     if (!dialog.dataset.step) dialog.dataset.step = 'email';
     dialog.showModal();
-    if (!linkMounted) { linkAuth.mount('[data-link-auth]'); linkMounted = true; }
+    if (!linkMounted) {
+      linkAuth.mount('[data-link-auth]');
+      address.mount('[data-address]');
+      payment.mount('[data-card]');
+      linkMounted = true;
+    }
   }
   $('[data-pay-close]').addEventListener('click', () => dialog.close());
   $('[data-pay-close-done]').addEventListener('click', () => dialog.close());

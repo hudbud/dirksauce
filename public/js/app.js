@@ -65,7 +65,7 @@ function renderVariants() {
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(state.variant === id));
     b.innerHTML = `
-      <button type="button" class="variant__add" aria-label="Add one ${v.name} to your order">+</button>
+      <button type="button" class="variant__add" aria-label="Add one ${v.name} to your order"><span class="variant__plus" aria-hidden="true"></span></button>
       <span class="variant__text"><strong>${v.name}</strong><small>${v.blurb}</small></span>
       <span class="variant__price">${money(v.price)} · ${v.size}</span>
       ${badgeFor(v) ? `<span class="variant__badge">${badgeFor(v)}</span>` : ''}`;
@@ -89,7 +89,8 @@ function renderAddPrice() {
 
 function selectVariant(id) {
   state.variant = id;
-  renderVariants();
+  // update the cards in place (rebuilding them would swap out the + mid-tap)
+  $$('[data-variants] .variant').forEach((el) => el.setAttribute('aria-checked', String(el.classList.contains(`variant--${id}`))));
   renderAddPrice();
   showShot(id);
 }
@@ -106,9 +107,10 @@ function quickAdd(id) {
   bumpShot();
   const btn = $(`.variant--${id} .variant__add`);
   if (btn) {
-    btn.textContent = '✓';
+    btn.classList.remove('is-added'); void btn.offsetWidth; // restart the pop on repeat taps
     btn.classList.add('is-added');
-    setTimeout(() => { btn.textContent = '+'; btn.classList.remove('is-added'); }, 900);
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => btn.classList.remove('is-added'), 900);
   }
 }
 function addToBag() {
