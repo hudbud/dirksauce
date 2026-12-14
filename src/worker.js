@@ -16,6 +16,8 @@ export default {
     if (url.pathname === '/api/order') return saveOrder(request, env);
     if (url.pathname === '/api/checkout') return checkout(request, env);
     if (url.pathname === '/api/pay') return pay(request, env);
+    if (url.pathname === '/api/stripe/intent') return stripeIntent(request, env);
+    if (url.pathname === '/api/stripe/confirm') return stripeConfirm(request, env);
 
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
@@ -144,6 +146,12 @@ const cents = (dollars) => ({ amount: Math.round(dollars * 100), currency: STORE
 async function checkout(request, env) {
   // GET: does the site have Square set up? (the page asks this to pick its order button)
   if (request.method === 'GET') {
+    // Stripe when it's the chosen provider (PAYMENTS=stripe), or when the page asks with ?pay=stripe
+    const stripeReady = !!(env.STRIPE_SECRET_KEY && env.STRIPE_PUBLISHABLE_KEY);
+    const wantStripe = env.PAYMENTS === 'stripe' || new URL(request.url).searchParams.get('pay') === 'stripe';
+    if (stripeReady && wantStripe) {
+      return json(200, { stripe: true, publishableKey: env.STRIPE_PUBLISHABLE_KEY, test: env.STRIPE_PUBLISHABLE_KEY.startsWith('pk_test_') });
+    }
     if (!env.SQUARE_ACCESS_TOKEN) return json(200, { square: false });
     // public IDs for Square's Web Payments SDK (on-site card form + Apple Pay)
     let locationId = null;
@@ -271,4 +279,87 @@ async function pay(request, env) {
     const code = /"code":"([A-Z_]+)"/.exec(err.message)?.[1];
     return json(402, { error: SQUARE_DECLINES[code] || 'Payment didn’t go through. Please try again, or use Square’s checkout page.' });
   }
+}
+
+// ---------- Stripe (PaymentIntents; the page confirms with Stripe.js) ----------
+function form(obj, prefix = '', out = new URLSearchParams()) {
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === undefined || v === null || v === '') continue;
+    const key = prefix ? `${prefix}[${k}]` : k;
+    if (typeof v === 'object') form(v, key, out); else out.append(key, String(v));
+  }
+  return out;
+}
+async function stripeApi(env, path, body) {
+  const res = await fetch((env.STRIPE_API_BASE || 'https://api.stripe.com') + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'content-type': 'application/x-www-form-urlencoded' },
+    body: body ? form(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(`Stripe ${path} ${res.status}: ${JSON.stringify(data.error || data).slice(0, 300)}`), { stripe: data.error });
+  return data;
+}
+
+async function stripeIntent(request, env) {
+  if (request.method !== 'POST') return reply(405, 'POST only');
+  if (!env.STRIPE_SECRET_KEY) return json(503, { error: 'Payments aren’t set up yet.' });
+  const text = await request.text();
+  let body;
+  try { body = JSON.parse(text); } catch { return json(400, { error: 'Bad request' }); }
+  const s = body.shipping || {};
+  const ship = {
+    name: field(s.name, 100), email: field(s.email, 150), phone: field(s.phone, 30),
+    address1: field(s.address1, 120), address2: field(s.address2, 120),
+    city: field(s.city, 60), state: field(s.state, 30), zip: field(s.zip, 12), country: (field(s.country, 2) || 'US').toUpperCase(),
+  };
+  if (!ship.name || !ship.address1 || !ship.city || !ship.state || !ship.zip) return json(400, { error: 'Please fill in your shipping address.' });
+
+  const saved = await recordOrder(new Request(request.url, {
+    method: 'POST', headers: request.headers,
+    body: JSON.stringify({ ...body, name: ship.name, contact: ship.email || ship.phone }),
+  }), env);
+  if (saved instanceof Response) return json(saved.status, { error: 'Couldn’t save the order. Please try again.' });
+  const { lines, ref, holiday, subtotal } = saved;
+  const shipCost = shippingFor(lines.map((l) => l.variant), subtotal);
+  const label = (l) => (holiday && l.variant !== 'holiday' ? `${l.name} (holiday label)` : l.name);
+  const summary = lines.map((l) => `${l.qty} x ${label(l)}`).join(', ');
+
+  try {
+    const pi = await stripeApi(env, '/v1/payment_intents', {
+      amount: Math.round((subtotal + shipCost) * 100),
+      currency: STORE.currency.toLowerCase(),
+      automatic_payment_methods: { enabled: true },
+      description: `Dirk's Hot Sauce: ${summary}`.slice(0, 900),
+      receipt_email: ship.email,
+      shipping: {
+        name: ship.name, phone: ship.phone,
+        address: { line1: ship.address1, line2: ship.address2, city: ship.city, state: ship.state, postal_code: ship.zip, country: ship.country },
+      },
+      metadata: { ref: ref || '', items: summary.slice(0, 450), shipping: String(shipCost), holiday: holiday ? 'yes' : 'no' },
+    });
+    if (ref && env.ORDERS) {
+      await env.ORDERS.prepare('UPDATE orders SET stripe_payment_id = ? WHERE ref = ?').bind(pi.id, ref).run();
+    }
+    return json(200, { clientSecret: pi.client_secret });
+  } catch (err) {
+    console.error(err);
+    return json(502, { error: 'Checkout is having a moment. Please try again.' });
+  }
+}
+
+// the page tells us a payment went through; we check with Stripe before marking it paid
+async function stripeConfirm(request, env) {
+  if (request.method !== 'POST' || !env.STRIPE_SECRET_KEY || !env.ORDERS) return reply(204);
+  let body;
+  try { body = JSON.parse(await request.text()); } catch { return reply(400); }
+  const id = clean(body.id, 80).replace(/[^a-zA-Z0-9_]/g, '');
+  if (!id.startsWith('pi_')) return reply(400);
+  try {
+    const pi = await stripeApi(env, `/v1/payment_intents/${id}`);
+    if (pi.status === 'succeeded' || pi.status === 'processing') {
+      await env.ORDERS.prepare('UPDATE orders SET paid = 1 WHERE stripe_payment_id = ?').bind(id).run();
+    }
+  } catch (err) { console.error(err); }
+  return reply(204);
 }

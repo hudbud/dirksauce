@@ -622,7 +622,7 @@ html.checkout [data-email-only], html:not(.checkout) [data-checkout-only] { disp
 
 /* ---------- on-site checkout (Square Web Payments) ---------- */
 .express { display: none; }
-html.pay-onsite.has-applepay .express, html.pay-onsite.has-gpay .express { display: grid; gap: 8px; margin-top: 12px; }
+html.pay-onsite.has-applepay .express, html.pay-onsite.has-gpay .express, html.pay-onsite.has-express .express { display: grid; gap: 8px; margin-top: 12px; }
 .express__or { text-align: center; font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--deep); margin-bottom: -6px; }
 .applepay { display: none; }
 html.has-applepay .applepay {
@@ -632,7 +632,7 @@ html.has-applepay .applepay {
 .applepay--wide { -apple-pay-button-type: plain; }
 .gpay { display: none; }
 html.has-gpay .gpay { display: block; height: 52px; }
-html:not(.has-applepay) .pay .applepay, html:not(.has-applepay):not(.has-gpay) .express { display: none; }
+html:not(.has-applepay) .pay .applepay, html:not(.has-applepay):not(.has-gpay):not(.has-express) .express { display: none; }
 html:not(.has-applepay) .pay__or { display: none; }
 
 .pay {

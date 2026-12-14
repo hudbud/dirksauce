@@ -1,6 +1,7 @@
 import { drawSticker } from './sticker.js';
 import { STORE } from './catalog.js';
 import { initPay } from './pay.js';
+import { initStripe } from './stripe-pay.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -181,14 +182,17 @@ async function hostedCheckout() {
 async function setupCheckout() {
   let config;
   try {
-    const res = await fetch('/api/checkout', { cache: 'no-store' });
+    // ?pay=stripe tries Stripe before it's the default (for testing on the live site)
+    const want = new URLSearchParams(location.search).get('pay');
+    const res = await fetch(`/api/checkout${want ? `?pay=${encodeURIComponent(want)}` : ''}`, { cache: 'no-store' });
     config = res.ok && await res.json();
-    if (!config?.square) return;
+    if (!config?.square && !config?.stripe) return;
   } catch { return; }
   squareOn = true;
   document.documentElement.classList.add('checkout');
   $('[data-email-order]').textContent = 'Check out →';
-  pay = await initPay(config, {
+  const start = config.stripe ? initStripe : initPay;
+  pay = await start(config, {
     bag: () => state.bag,
     holiday: () => state.holiday,
     ref: orderRef,
@@ -202,9 +206,11 @@ async function setupCheckout() {
       try { localStorage.removeItem('dirks-order-ref'); } catch { /* ignore */ }
       renderBag();
     },
-    fallback: hostedCheckout,
+    // Square: its hosted checkout page. Stripe: fall back to the order email.
+    fallback: config.stripe ? () => { location.href = $('[data-email-order]').href; } : hostedCheckout,
   }).catch(() => null);
   if (pay) document.documentElement.classList.add('pay-onsite');
+  if (pay && config.stripe) $('[data-pay-hosted]').textContent = 'Email us your order instead';
 }
 // back from a paid Square checkout: empty the bag and say thanks
 function handlePaid() {

@@ -14,7 +14,15 @@
   "preview_urls": false,
   // Square checkout: set the access token with `wrangler secret put SQUARE_ACCESS_TOKEN`
   // (or in the Cloudflare dashboard). "sandbox" uses Square's test environment.
-  "vars": { "SQUARE_ENV": "production", "SQUARE_APP_ID": "sq0idp-EK650tWVuTLHPfQnoi2Vyw" },
+  // Payments: PAYMENTS picks the provider ("square" or "stripe"). Secrets (set in the dashboard or
+  // with `wrangler secret put`): SQUARE_ACCESS_TOKEN, STRIPE_SECRET_KEY. ?pay=stripe on the site
+  // tries Stripe even while Square is the default, for testing.
+  "vars": {
+    "PAYMENTS": "square",
+    "SQUARE_ENV": "production",
+    "SQUARE_APP_ID": "sq0idp-EK650tWVuTLHPfQnoi2Vyw",
+    "STRIPE_PUBLISHABLE_KEY": "pk_test_51UlT5JRxGFrDk07lnJppc5LXVL93zKMVX8oAhfiKLx4xQLuGS0q9VEXzcnqaKfyaYfEV0d6GDxgtXBc5h4g7BPCp00K9V7yRKI"
+  },
   "observability": { "enabled": true },
   // orders saved when someone clicks "Email my order" (see migrations/)
   "d1_databases": [
