@@ -21,7 +21,7 @@
     "PAYMENTS": "square",
     "SQUARE_ENV": "production",
     "SQUARE_APP_ID": "sq0idp-EK650tWVuTLHPfQnoi2Vyw",
-    "STRIPE_PUBLISHABLE_KEY": "pk_test_51UlT5JRxGFrDk07lnJppc5LXVL93zKMVX8oAhfiKLx4xQLuGS0q9VEXzcnqaKfyaYfEV0d6GDxgtXBc5h4g7BPCp00K9V7yRKI"
+    "STRIPE_PUBLISHABLE_KEY": "pk_live_51UmIbTRqoptPkND28lnzKx2QryRR7XsrNxAIkRyaOkTJ3XtrzgmZheTzF5YiHmK3MKzE4cRvCgaPgc27bSv6s2dj00gV36TOlm"
   },
   "observability": { "enabled": true },
   // orders saved when someone clicks "Email my order" (see migrations/)
