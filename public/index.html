@@ -366,7 +366,21 @@
       <button type="button" class="applepay applepay--wide" data-applepay aria-label="Pay with Apple Pay" lang="en"></button>
       <p class="pay__or"><span>or pay by card</span></p>
       <form class="pay__form" data-pay-form>
-        <fieldset>
+        <!-- Stripe: email first (Link fills in the rest for returning shoppers) -->
+        <div class="pay__stripe">
+          <div class="pay__email">
+            <p class="pay__step">Your email</p>
+            <div data-link-auth></div>
+            <p class="pay__hint">Have a <strong>Link</strong> account? Verify it and we’ll fill in your address and card.</p>
+            <button type="button" class="btn btn--checkout pay__next" data-pay-next>Continue →</button>
+          </div>
+          <div class="pay__after-email">
+            <p class="pay__step">Ship to</p>
+            <div data-address></div>
+          </div>
+        </div>
+        <!-- Square: plain fields -->
+        <fieldset class="pay__manual" data-pay-manual>
           <legend>Ship to</legend>
           <label class="span2">Name <input name="name" autocomplete="name" required maxlength="100"></label>
           <label>Email <input name="email" type="email" autocomplete="email" required maxlength="150"></label>
@@ -379,12 +393,12 @@
             <label>ZIP <input name="zip" autocomplete="postal-code" required inputmode="numeric" maxlength="10"></label>
           </div>
         </fieldset>
-        <fieldset>
-          <legend>Card</legend>
+        <fieldset class="pay__after-email">
+          <legend>Payment</legend>
           <div class="pay__card" data-card></div>
         </fieldset>
         <p class="pay__status" data-pay-status role="alert" hidden></p>
-        <button class="btn btn--checkout pay__btn" type="submit" data-pay-btn>Pay</button>
+        <button class="btn btn--checkout pay__btn pay__after-email" type="submit" data-pay-btn>Pay</button>
         <p class="pay__fine">Payments are processed securely by <span data-pay-provider>Square</span>. We never see your card number.
           Trouble? <a href="#" data-pay-hosted>Use Square’s checkout page</a>.</p>
       </form>

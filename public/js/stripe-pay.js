@@ -139,13 +139,40 @@ export async function initStripe(config, app) {
   });
   express.mount('[data-stripe-express]');
 
-  // ---- card panel
+  // ---- checkout panel: email first (Link), then shipping + payment
+  dialog.classList.add('pay--stripe');
+  $('[data-pay-manual]').disabled = true; // the Square-only fields: off, so they don't block submit
+  const linkAuth = elements.create('linkAuthentication');
+  const address = elements.create('address', {
+    mode: 'shipping',
+    allowedCountries: ['US'],
+    fields: { phone: 'never' },
+  });
   const payment = elements.create('payment', {
     layout: { type: 'tabs' },
     wallets: { applePay: 'never', googlePay: 'never' }, // those live in the express button
     fields: { billingDetails: { email: 'never', name: 'never' } },
   });
   let mounted = false;
+  let email = '';
+  let emailComplete = false;
+  const step = (name) => {
+    dialog.dataset.step = name;
+    if (name === 'details' && !mounted) {
+      address.mount('[data-address]');
+      payment.mount('[data-card]');
+      mounted = true;
+    }
+  };
+  linkAuth.on('change', (e) => {
+    email = e.value?.email || '';
+    emailComplete = !!e.complete;
+  });
+  $('[data-pay-next]').addEventListener('click', () => {
+    if (!emailComplete) { status('Please enter your email.', true); return; }
+    status('');
+    step('details');
+  });
 
   function renderSummary() {
     const t = totals();
@@ -155,13 +182,15 @@ export async function initStripe(config, app) {
     $('[data-pay-total]').textContent = money(t.total);
     $('[data-pay-btn]').textContent = `Pay ${money(t.total)}`;
   }
+  let linkMounted = false;
   function open() {
     if (!app.bag().length) return;
     dialog.classList.remove('is-done');
     status('');
     renderSummary();
+    if (!dialog.dataset.step) dialog.dataset.step = 'email';
     dialog.showModal();
-    if (!mounted) { payment.mount('[data-card]'); mounted = true; }
+    if (!linkMounted) { linkAuth.mount('[data-link-auth]'); linkMounted = true; }
   }
   $('[data-pay-close]').addEventListener('click', () => dialog.close());
   $('[data-pay-close-done]').addEventListener('click', () => dialog.close());
@@ -170,18 +199,21 @@ export async function initStripe(config, app) {
 
   $('[data-pay-form]').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const ship = {
-      name: f.get('name'), email: f.get('email'), phone: f.get('phone'),
-      address1: f.get('address1'), address2: f.get('address2'),
-      city: f.get('city'), state: f.get('state'), zip: f.get('zip'), country: 'US',
-    };
+    if (dialog.dataset.step === 'email') { $('[data-pay-next]').click(); return; }
     status(''); busy(true);
     try {
       const { error } = await elements.submit();
       if (error) throw new Error(error.message);
+      const { complete, value } = await address.getValue();
+      if (!complete) throw new Error('Please finish your shipping address.');
+      const a = value.address || {};
+      const ship = {
+        name: value.name || '', email, phone: value.phone || '',
+        address1: a.line1 || '', address2: a.line2 || '', city: a.city || '', state: a.state || '', zip: a.postal_code || '', country: a.country || 'US',
+      };
       await confirm(await intent(ship), ship);
       done();
+      dialog.dataset.step = 'email';
     } catch (err) {
       status(err.message, true);
     } finally { busy(false); }

@@ -58,17 +58,25 @@ function renderVariants() {
   const wrap = $('[data-variants]');
   wrap.innerHTML = '';
   for (const [id, v] of Object.entries(STORE.variants)) {
-    const b = document.createElement('button');
-    b.type = 'button';
+    // the card picks the sauce (and shows its bottle); the + adds one straight to the order
+    const b = document.createElement('div');
     b.className = `variant variant--${id}`;
+    b.tabIndex = 0;
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(state.variant === id));
     b.innerHTML = `
-      <span class="variant__swatch" aria-hidden="true"></span>
+      <button type="button" class="variant__add" aria-label="Add one ${v.name} to your order">+</button>
       <span class="variant__text"><strong>${v.name}</strong><small>${v.blurb}</small></span>
       <span class="variant__price">${money(v.price)} · ${v.size}</span>
       ${badgeFor(v) ? `<span class="variant__badge">${badgeFor(v)}</span>` : ''}`;
     b.addEventListener('click', () => selectVariant(id));
+    b.addEventListener('keydown', (e) => {
+      if (e.target === b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selectVariant(id); }
+    });
+    $('.variant__add', b).addEventListener('click', (e) => {
+      e.stopPropagation();
+      quickAdd(id);
+    });
     wrap.append(b);
   }
 }
@@ -87,6 +95,22 @@ function selectVariant(id) {
 }
 
 // ---------- bag ----------
+// the + on a sauce card: one of it, straight into the order
+function quickAdd(id) {
+  const line = state.bag.find((l) => l.variant === id);
+  if (line) line.qty += 1;
+  else state.bag.push({ variant: id, qty: 1 });
+  saveBag();
+  if (state.variant !== id) selectVariant(id);
+  renderBag(true);
+  bumpShot();
+  const btn = $(`.variant--${id} .variant__add`);
+  if (btn) {
+    btn.textContent = '✓';
+    btn.classList.add('is-added');
+    setTimeout(() => { btn.textContent = '+'; btn.classList.remove('is-added'); }, 900);
+  }
+}
 function addToBag() {
   const line = state.bag.find((l) => l.variant === state.variant);
   if (line) line.qty += state.qty;
