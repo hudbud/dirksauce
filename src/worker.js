@@ -334,11 +334,13 @@ async function stripeIntent(request, env) {
       automatic_payment_methods: { enabled: true },
       description: `Dirk's Hot Sauce: ${summary}`.slice(0, 900),
       receipt_email: ship.email,
-      shipping: {
-        name: ship.name, phone: ship.phone,
-        address: { line1: ship.address1, line2: ship.address2, city: ship.city, state: ship.state, postal_code: ship.zip, country: ship.country },
+      // No `shipping` here: Stripe.js attaches it from the Address Element / Apple Pay sheet when the
+      // page confirms, and Stripe refuses that if the server already set it with a restricted key.
+      // A copy goes in metadata so the address is always on the payment in the dashboard.
+      metadata: {
+        ref: ref || '', items: summary.slice(0, 450), shipping: String(shipCost), holiday: holiday ? 'yes' : 'no',
+        ship_to: [ship.name, ship.address1, ship.address2, `${ship.city}, ${ship.state} ${ship.zip}`].filter(Boolean).join(' / ').slice(0, 450),
       },
-      metadata: { ref: ref || '', items: summary.slice(0, 450), shipping: String(shipCost), holiday: holiday ? 'yes' : 'no' },
     });
     if (ref && env.ORDERS) {
       await env.ORDERS.prepare('UPDATE orders SET stripe_payment_id = ? WHERE ref = ?').bind(pi.id, ref).run();
