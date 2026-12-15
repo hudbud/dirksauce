@@ -728,3 +728,12 @@ html:not(.has-applepay) .pay__or { display: none; }
 @keyframes pay-step { from { opacity: 0; transform: translateY(8px); } }
 .pay--stripe .pay__email { margin-bottom: 10px; }
 .pay--stripe .pay__card { min-height: 0; }
+
+/* sold out */
+.variant.is-soldout .variant__text, .variant.is-soldout .variant__price { opacity: .55; }
+.variant.is-soldout .variant__price { text-decoration: line-through; }
+.variant.is-soldout .variant__badge { background: var(--ink); }
+.variant__add:disabled { opacity: .35; cursor: not-allowed; }
+.variant__add:disabled .variant__plus { transform: translate(-50%, -50%) rotate(45deg); }
+.variant__add:disabled .variant__plus::before { transform: translate(-50%, -50%) rotate(90deg); }
+.btn--add:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }

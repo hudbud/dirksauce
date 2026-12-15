@@ -79,7 +79,7 @@ async function recordOrder(request, env) {
   for (const it of Array.isArray(body.items) ? body.items.slice(0, 10) : []) {
     const v = STORE.variants[it?.variant];
     const qty = Math.floor(Number(it?.qty));
-    if (!v || !(qty >= 1 && qty <= 48)) continue;
+    if (!v || v.soldOut || !(qty >= 1 && qty <= 48)) continue;
     lines.push({ variant: it.variant, name: v.name, qty, price: v.price, total: v.price * qty });
   }
   if (!lines.length) return reply(400, 'Empty order');

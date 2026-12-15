@@ -8,9 +8,12 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const money = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: STORE.currency, maximumFractionDigits: n % 1 ? 2 : 0 }).format(n);
 const root = document.documentElement;
 
+const inStock = (id) => !!STORE.variants[id] && !STORE.variants[id].soldOut;
+// what to show first: the gift box in holiday mode, unless it's sold out
+const defaultPick = (holiday) => (holiday && inStock('holiday') ? 'holiday' : 'batch17');
 const state = {
   holiday: root.classList.contains('holiday'),
-  variant: root.classList.contains('holiday') ? 'holiday' : 'batch17',
+  variant: defaultPick(root.classList.contains('holiday')),
   qty: 1,
   bag: loadBag(),
 };
@@ -53,19 +56,19 @@ function recordOrder() {
 
 // ---------- options UI ----------
 // in holiday mode every bottle wears the limited 2026 holiday label
-const badgeFor = (v) => v.badge || (state.holiday && v.holidayBadge) || '';
+const badgeFor = (v) => (v.soldOut ? 'Sold out' : v.badge || (state.holiday && v.holidayBadge) || '');
 function renderVariants() {
   const wrap = $('[data-variants]');
   wrap.innerHTML = '';
   for (const [id, v] of Object.entries(STORE.variants)) {
     // the card picks the sauce (and shows its bottle); the + adds one straight to the order
     const b = document.createElement('div');
-    b.className = `variant variant--${id}`;
+    b.className = `variant variant--${id}${v.soldOut ? ' is-soldout' : ''}`;
     b.tabIndex = 0;
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(state.variant === id));
     b.innerHTML = `
-      <button type="button" class="variant__add" aria-label="Add one ${v.name} to your order"><span class="variant__plus" aria-hidden="true"></span></button>
+      <button type="button" class="variant__add" ${v.soldOut ? 'disabled aria-label="' + v.name + ' is sold out"' : `aria-label="Add one ${v.name} to your order"`}><span class="variant__plus" aria-hidden="true"></span></button>
       <span class="variant__text"><strong>${v.name}</strong><small>${v.blurb}</small></span>
       <span class="variant__price">${money(v.price)} · ${v.size}</span>
       ${badgeFor(v) ? `<span class="variant__badge">${badgeFor(v)}</span>` : ''}`;
@@ -83,6 +86,11 @@ function renderVariants() {
 
 function renderAddPrice() {
   const p = STORE.variants[state.variant].price * state.qty;
+  const soldOut = !inStock(state.variant);
+  const add = $('[data-add]');
+  add.disabled = soldOut;
+  add.firstChild.textContent = soldOut ? 'Sold out ' : 'Add to order ';
+  $('[data-add-price]').hidden = soldOut;
   $('[data-add-price]').textContent = money(p);
   $('[data-qty-out]').textContent = state.qty;
 }
@@ -98,6 +106,7 @@ function selectVariant(id) {
 // ---------- bag ----------
 // the + on a sauce card: one of it, straight into the order
 function quickAdd(id) {
+  if (!inStock(id)) return;
   const line = state.bag.find((l) => l.variant === id);
   if (line) line.qty += 1;
   else state.bag.push({ variant: id, qty: 1 });
@@ -114,6 +123,7 @@ function quickAdd(id) {
   }
 }
 function addToBag() {
+  if (!inStock(state.variant)) return;
   const line = state.bag.find((l) => l.variant === state.variant);
   if (line) line.qty += state.qty;
   else state.bag.push({ variant: state.variant, qty: state.qty });
@@ -129,7 +139,9 @@ function lineTotal(l) { return STORE.variants[l.variant].price * l.qty; }
 function renderBag(bump = false) {
   const list = $('[data-bag-items]');
   list.innerHTML = '';
-  state.bag = state.bag.filter((l) => STORE.variants[l.variant] && l.qty > 0);
+  const before = state.bag.length;
+  state.bag = state.bag.filter((l) => inStock(l.variant) && l.qty > 0);
+  if (state.bag.length !== before) saveBag(); // e.g. something sold out since it was added
   for (const l of state.bag) {
     const v = STORE.variants[l.variant];
     const li = document.createElement('li');
@@ -300,7 +312,7 @@ function setHoliday(on, { pickVariant = true } = {}) {
   
   renderTicker();
   snow.toggle(on);
-  if (pickVariant) selectVariant(on ? 'holiday' : 'batch17');
+  if (pickVariant) selectVariant(defaultPick(on));
 }
 
 // ---------- holiday speckles (the Christmas-run speckle pattern, falling) ----------
@@ -481,7 +493,7 @@ function init() {
   });
   $('[data-scroll-bag]').addEventListener('click', () => $('#bag').scrollIntoView({ behavior: 'smooth', block: 'center' }));
   $$('[data-pick-holiday]').forEach((a) => a.addEventListener('click', () => {
-    if (!state.holiday) setHoliday(true); else selectVariant('holiday');
+    if (!state.holiday) setHoliday(true); else selectVariant(defaultPick(true));
   }));
   $('[data-year]').textContent = new Date().getFullYear();
 

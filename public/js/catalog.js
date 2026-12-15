@@ -13,6 +13,7 @@ export const STORE = {
       price: 25,
       blurb: 'One of each, both in the holiday label. Hats on.',
       badge: 'Limited',
+      soldOut: true, // set to false to sell it again
       shipping: 9, // bigger box
     },
     batch17: {
